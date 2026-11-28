@@ -1,19 +1,161 @@
-name: Docker CI
+name: CI/CD
 
-# ob vsaki objavi (push) v vejo main: gradnja, objava slike in deploy na Azure
-# ob vsakem pull requestu v main: samo preverimo, da se slika zgradi
+# ob vsakem pull requestu v main: enotski testi, funkcionalni testi in gradnja slike (brez objave)
+# ob vsaki objavi (push) v main: še objava slike na Docker Hub in namestitev v Azure
+# zaporedje: test -> functional-tests -> build -> deploy; vsak korak se izvede le, če uspe prejšnji
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
+env:
+  IMAGE_NAME: pojejme-api
+  API_PORT: 8080
+  POSTMAN_COLLECTION: tests/postman/PojejMe.postman_collection.json
+  # testna baza v cevovodu (samo za funkcionalne teste, po koncu joba izgine)
+  DB_CONTAINER: pojejme-mysql
+  DB_NAME: pojejme
+  DB_USER: pojejme
+  DB_PASSWORD: pojejme
+
 jobs:
+  # 1) enotski testi (MSTest): logika storitev brez baze in brez zagnane aplikacije
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Run unit tests
+        run: >
+          dotnet test PojejMe.Tests/PojejMe.Tests.csproj
+          --logger "trx;LogFileName=unit-tests.trx"
+          --results-directory TestResults
+
+      - name: Unit test report
+        uses: dorny/test-reporter@v2
+        if: always()
+        with:
+          name: Enotski testi (MSTest)
+          path: TestResults/*.trx
+          reporter: dotnet-trx
+
+      - name: Upload unit test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-test-results
+          path: TestResults
+
+  # 2) funkcionalni testi (Postman/Newman): zagnana aplikacija v Docker sliki z MySQL bazo
+  functional-tests:
+    runs-on: ubuntu-latest
+    needs: test
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build Docker image (lokalno, brez pusha)
+        run: docker build -t ${{ env.IMAGE_NAME }}:ci -f ./Dockerfile .
+
+      # aplikacija potrebuje MySQL; bazo in API povežemo v skupno Docker omrežje
+      - name: Start MySQL container
+        run: |
+          docker network create pojejme-ci
+          docker run -d --name ${{ env.DB_CONTAINER }} --network pojejme-ci \
+            -e MYSQL_DATABASE=${{ env.DB_NAME }} \
+            -e MYSQL_USER=${{ env.DB_USER }} \
+            -e MYSQL_PASSWORD=${{ env.DB_PASSWORD }} \
+            -e MYSQL_ROOT_PASSWORD=root \
+            mysql:8.0
+
+      - name: Wait for MySQL
+        run: |
+          for i in $(seq 1 60); do
+            if docker exec ${{ env.DB_CONTAINER }} mysql -h 127.0.0.1 -u${{ env.DB_USER }} -p${{ env.DB_PASSWORD }} -e "SELECT 1" ${{ env.DB_NAME }} >/dev/null 2>&1; then
+              echo "MySQL je pripravljen"; exit 0
+            fi
+            echo "Čakam na MySQL ($i/60)..."; sleep 2
+          done
+          echo "MySQL se ni zagnal"; docker logs ${{ env.DB_CONTAINER }}; exit 1
+
+      # Development: admin ključ in JWT ključ iz appsettings.Development.json; ob zagonu se izvedejo migracije
+      - name: Start API container
+        run: >
+          docker run -d --name pojejme-api --network pojejme-ci
+          -p ${{ env.API_PORT }}:8080
+          -e ASPNETCORE_ENVIRONMENT=Development
+          -e "ConnectionStrings__PojejMe=Server=${{ env.DB_CONTAINER }};Port=3306;Database=${{ env.DB_NAME }};User=${{ env.DB_USER }};Password=${{ env.DB_PASSWORD }}"
+          ${{ env.IMAGE_NAME }}:ci
+
+      - name: Wait for API
+        run: |
+          for i in $(seq 1 30); do
+            if curl -s http://localhost:${{ env.API_PORT }}/api/status | grep -q '"baza":"ok"'; then
+              echo "API je pripravljen"; exit 0
+            fi
+            echo "Čakam na API ($i/30)..."; sleep 2
+          done
+          echo "API se ni zagnal"; docker logs pojejme-api; exit 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Newman
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Check Postman collection exists
+        run: |
+          if [ ! -f "${{ env.POSTMAN_COLLECTION }}" ]; then
+            echo "::error::Zbirka ${{ env.POSTMAN_COLLECTION }} ne obstaja v repozitoriju"; exit 1
+          fi
+
+      - name: Run Postman functional tests
+        run: >
+          newman run ${{ env.POSTMAN_COLLECTION }}
+          --env-var "baseUrl=http://localhost:${{ env.API_PORT }}"
+          --reporters cli,junit,htmlextra
+          --reporter-junit-export NewmanResults/newman-results.xml
+          --reporter-htmlextra-export NewmanResults/newman-report.html
+
+      - name: API container logs (ob napaki)
+        if: failure()
+        run: docker logs pojejme-api
+
+      - name: Functional test report
+        uses: dorny/test-reporter@v2
+        if: always()
+        with:
+          name: Postman funkcionalni testi
+          path: NewmanResults/*.xml
+          reporter: java-junit
+
+      - name: Upload Newman results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: functional-test-results
+          path: NewmanResults
+
+  # 3) gradnja slike: pri pull requestu samo preverimo gradnjo, pri pushu v main jo objavimo na Docker Hub
   build:
     runs-on: ubuntu-latest
-    # id-token: write omogoči prijavo v Azure prek OIDC
+    needs: functional-tests
     permissions:
-      id-token: write
       contents: read
     steps:
       - name: Checkout code
@@ -22,7 +164,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # pull request: samo gradnja brez objave, da se napaka vidi pred združitvijo v main
       - name: Build Docker image (pull request)
         if: github.event_name == 'pull_request'
         uses: docker/build-push-action@v6
@@ -30,7 +171,7 @@ jobs:
           context: .
           file: ./Dockerfile
           push: false
-          tags: pojejme-api:pr
+          tags: ${{ env.IMAGE_NAME }}:pr
 
       - name: Login to Docker Hub
         if: github.event_name == 'push'
@@ -52,12 +193,21 @@ jobs:
             APP_VERSION=${{ github.sha }}
           # oznaki: latest in SHA trenutnega commita
           tags: |
-            ${{ secrets.DOCKER_USERNAME }}/pojejme-api:latest
-            ${{ secrets.DOCKER_USERNAME }}/pojejme-api:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+            ${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
 
+  # 4) namestitev v Azure: samo pri pushu v main in samo, če so uspeli vsi prejšnji koraki
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'push'
+    # id-token: write omogoči prijavo v Azure prek OIDC
+    permissions:
+      id-token: write
+      contents: read
+    steps:
       # neprekinjena dostava: prijava v Azure z managed identity (OIDC, brez gesla)
       - name: Login to Azure
-        if: github.event_name == 'push'
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -67,14 +217,13 @@ jobs:
       # zabojnik v Azure Container Instances ponovno ustvarimo s pravkar zgrajeno sliko
       # povezava na bazo gre v zabojnik kot skrita (secure) okoljska spremenljivka
       - name: Deploy to Azure Container Instances
-        if: github.event_name == 'push'
         run: |
           az container delete --resource-group pojejme-matic_group --name pojejme-matic --yes || true
           az container create \
             --resource-group pojejme-matic_group \
             --name pojejme-matic \
             --location spaincentral \
-            --image docker.io/${{ secrets.DOCKER_USERNAME }}/pojejme-api:${{ github.sha }} \
+            --image docker.io/${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }} \
             --os-type Linux \
             --cpu 1 \
             --memory 1 \

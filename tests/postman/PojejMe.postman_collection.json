@@ -1,0 +1,4108 @@
+{
+  "info": {
+    "_postman_id": "07c6eb39-0b33-567a-b96e-fc3d77c8b6b3",
+    "name": "PojejMe API",
+    "description": "Funkcionalni testi REST API-ja Pojej.me (vsi controllerji, GET/POST/PUT/DELETE, pozitivni in negativni scenariji). Zahtevki so verižni: kolekcijo zaženi v celoti, od zgoraj navzdol (Run collection ali newman run).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Uporabniki in prijava",
+      "description": "UZ-1.1: registracija, prijava (JWT), kdo sem",
+      "item": [
+        {
+          "name": "Status API-ja",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// edinstvena oznaka tega zagona: e-pošte in imena živil se ne ponovijo",
+                  "pm.collectionVariables.set(\"sufiks\", Date.now().toString() + Math.floor(Math.random() * 1000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Baza je dosegljiva\", () => pm.expect(j.baza).to.eql(\"ok\"));",
+                  "pm.test(\"Odgovor ima verzijo\", () => pm.expect(j).to.have.property(\"verzija\"));",
+                  "pm.test(\"Odzivni čas je pod 2 s\", () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "status"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registracija uporabnika A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Vrne Id uporabnika\", () => pm.expect(j.id).to.be.a(\"number\").and.to.be.above(0));",
+                  "pm.test(\"E-pošta je shranjena z malimi črkami\", () => pm.expect(j.email).to.eql((\"tester.a.\" + pm.collectionVariables.get(\"sufiks\") + \"@pojej.test\")));",
+                  "pm.test(\"Ima glavo Location\", () => pm.response.to.have.header(\"Location\"));",
+                  "pm.collectionVariables.set(\"uporabnikA\", j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/registracija",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registracija"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"Tester A\",\n  \"email\": \"Tester.A.{{sufiks}}@pojej.test\",\n  \"geslo\": \"TestGeslo123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registracija z že uporabljeno e-pošto (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/registracija",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registracija"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"Tester A2\",\n  \"email\": \"tester.a.{{sufiks}}@pojej.test\",\n  \"geslo\": \"TestGeslo123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registracija s prekratkim geslom (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor vsebuje napake validacije\", () => pm.expect(pm.response.json()).to.have.property(\"errors\"));",
+                  "pm.test(\"Napaka je pri geslu\", () => pm.expect(Object.keys(pm.response.json().errors).join(\",\")).to.match(/geslo/i));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/registracija",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registracija"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"Tester C\",\n  \"email\": \"tester.c.{{sufiks}}@pojej.test\",\n  \"geslo\": \"kratko\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registracija uporabnika B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"uporabnikB\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/registracija",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registracija"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"Tester B\",\n  \"email\": \"tester.b.{{sufiks}}@pojej.test\",\n  \"geslo\": \"TestGeslo123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava uporabnika A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Vrne JWT žeton\", () => pm.expect(j.zeton).to.be.a(\"string\").and.to.match(/^ey/));",
+                  "pm.test(\"Žeton ima čas veljavnosti\", () => pm.expect(j).to.have.property(\"veljavenDo\"));",
+                  "pm.collectionVariables.set(\"tokenA\", j.zeton);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/prijava",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "prijava"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tester.a.{{sufiks}}@pojej.test\",\n  \"geslo\": \"TestGeslo123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava z napačnim geslom (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/prijava",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "prijava"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tester.a.{{sufiks}}@pojej.test\",\n  \"geslo\": \"NapacnoGeslo1!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava uporabnika B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenB\", pm.response.json().zeton);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/prijava",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "prijava"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tester.b.{{sufiks}}@pojej.test\",\n  \"geslo\": \"TestGeslo123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Kdo sem (prijavljen)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Vrne prijavljenega uporabnika A\", () => pm.expect(j.id).to.eql(Number(pm.collectionVariables.get(\"uporabnikA\"))));",
+                  "pm.test(\"Uporabnik ima gospodinjstvo\", () => pm.expect(j.gospodinjstvoId).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/jaz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "jaz"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Kdo sem brez žetona (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/jaz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "jaz"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Profil",
+      "description": "UZ-1.2: prehranske omejitve in alergeni",
+      "item": [
+        {
+          "name": "Seznam prehranskih omejitev",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Šifrant ima 5 omejitev\", () => pm.expect(j).to.be.an(\"array\").and.to.have.lengthOf(5));",
+                  "pm.test(\"Vsebuje Vegansko\", () => pm.expect(j.map(o => o.ime)).to.include(\"Vegansko\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/profil/omejitve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profil",
+                "omejitve"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Profil novega uporabnika",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Profil še nima omejitev in alergenov\", () => { pm.expect(j.prehranskeOmejitve).to.be.empty; pm.expect(j.alergeni).to.be.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profil"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Urejanje profila (PUT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Shranjena je 1 omejitev\", () => pm.expect(j.prehranskeOmejitve).to.have.lengthOf(1));",
+                  "pm.test(\"Shranjena sta 2 alergena\", () => pm.expect(j.alergeni.map(a => a.id)).to.eql([1, 7]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profil"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prehranskeOmejitveIds\": [\n    1\n  ],\n  \"alergenIds\": [\n    1,\n    7\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Urejanje profila z neznano omejitvijo (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor vsebuje napake validacije\", () => pm.expect(pm.response.json()).to.have.property(\"errors\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profil"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prehranskeOmejitveIds\": [\n    999\n  ],\n  \"alergenIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Profil brez prijave (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/profil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profil"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Živila",
+      "description": "UZ-2.1: baza živil (urejanje z X-Admin-Kljuc)",
+      "item": [
+        {
+          "name": "Skupine živil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"14 skupin\", () => pm.expect(pm.response.json()).to.have.lengthOf(14));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila/skupine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila",
+                "skupine"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Alergeni",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"14 alergenov EU\", () => pm.expect(pm.response.json()).to.have.lengthOf(14));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila/alergeni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila",
+                "alergeni"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Dodaj živilo: moka",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Energijska vrednost je 364 kcal\", () => pm.expect(j.energijaKcal).to.eql(364));",
+                  "pm.collectionVariables.set(\"zMoka\", j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Admin-Kljuc",
+                "value": "{{adminKljuc}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM moka {{sufiks}}\",\n  \"skupinaId\": 3,\n  \"energijaKcal\": 364,\n  \"beljakovine\": 10,\n  \"ogljikoviHidrati\": 76,\n  \"mascobe\": 1,\n  \"alergenIds\": [\n    1\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj živilo: mleko",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Energijska vrednost je 64 kcal\", () => pm.expect(j.energijaKcal).to.eql(64));",
+                  "pm.collectionVariables.set(\"zMleko\", j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Admin-Kljuc",
+                "value": "{{adminKljuc}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM mleko {{sufiks}}\",\n  \"skupinaId\": 5,\n  \"energijaKcal\": 64,\n  \"beljakovine\": 3.3,\n  \"ogljikoviHidrati\": 4.8,\n  \"mascobe\": 3.6,\n  \"alergenIds\": [\n    7\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj živilo: maslo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Energijska vrednost je 717 kcal\", () => pm.expect(j.energijaKcal).to.eql(717));",
+                  "pm.collectionVariables.set(\"zMaslo\", j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Admin-Kljuc",
+                "value": "{{adminKljuc}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM maslo {{sufiks}}\",\n  \"skupinaId\": 10,\n  \"energijaKcal\": 717,\n  \"beljakovine\": 0.9,\n  \"ogljikoviHidrati\": 0.1,\n  \"mascobe\": 81,\n  \"alergenIds\": [\n    7\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj živilo: kvas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Energijska vrednost je 105 kcal\", () => pm.expect(j.energijaKcal).to.eql(105));",
+                  "pm.collectionVariables.set(\"zKvas\", j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Admin-Kljuc",
+                "value": "{{adminKljuc}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM kvas {{sufiks}}\",\n  \"skupinaId\": 14,\n  \"energijaKcal\": 105,\n  \"beljakovine\": 8.4,\n  \"ogljikoviHidrati\": 12,\n  \"mascobe\": 1.9,\n  \"alergenIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj živilo: zacasno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Energijska vrednost je 50 kcal\", () => pm.expect(j.energijaKcal).to.eql(50));",
+                  "pm.collectionVariables.set(\"zZacasno\", j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Admin-Kljuc",
+                "value": "{{adminKljuc}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM zacasno {{sufiks}}\",\n  \"skupinaId\": 14,\n  \"energijaKcal\": 50,\n  \"beljakovine\": 0,\n  \"ogljikoviHidrati\": 0,\n  \"mascobe\": 0,\n  \"alergenIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj živilo brez admin ključa (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM brez kljuca {{sufiks}}\",\n  \"skupinaId\": 1,\n  \"energijaKcal\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj živilo z obstoječim imenom (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Admin-Kljuc",
+                "value": "{{adminKljuc}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM moka {{sufiks}}\",\n  \"skupinaId\": 3,\n  \"energijaKcal\": 364\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj živilo z neveljavno vrednostjo (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor vsebuje napake validacije\", () => pm.expect(pm.response.json()).to.have.property(\"errors\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Admin-Kljuc",
+                "value": "{{adminKljuc}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM napacno {{sufiks}}\",\n  \"skupinaId\": 3,\n  \"energijaKcal\": 100,\n  \"beljakovine\": 150\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Iskanje živil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Najde vsaj eno moko\", () => pm.expect(j).to.be.an(\"array\").and.to.not.be.empty);",
+                  "pm.test(\"Vsi zadetki vsebujejo iskani niz\", () => j.forEach(z => pm.expect(z.ime.toLowerCase()).to.include(\"pm moka\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila?isci=PM moka",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila"
+              ],
+              "query": [
+                {
+                  "key": "isci",
+                  "value": "PM moka"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Podrobnosti živila",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Pravo živilo\", () => pm.expect(j.id).to.eql(Number(pm.collectionVariables.get(\"zMoka\"))));",
+                  "pm.test(\"Ima skupino in alergen Gluten\", () => { pm.expect(j.skupina).to.be.a(\"string\"); pm.expect(j.alergeni).to.include(\"Gluten\"); });",
+                  "pm.test(\"Ustreza shemi\", () => pm.response.to.have.jsonSchema({type: \"object\", required: [\"id\", \"ime\", \"skupinaId\", \"energijaKcal\", \"alergeni\"], properties: {id: {type: \"integer\"}, ime: {type: \"string\"}, alergeni: {type: \"array\"}}}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila/{{zMoka}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila",
+                "{{zMoka}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Neobstoječe živilo (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Uredi živilo (PUT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Ime in kalorije so spremenjeni\", () => { pm.expect(j.ime).to.include(\"urejeno\"); pm.expect(j.energijaKcal).to.eql(75); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Admin-Kljuc",
+                "value": "{{adminKljuc}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila/{{zZacasno}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila",
+                "{{zZacasno}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM zacasno urejeno {{sufiks}}\",\n  \"skupinaId\": 14,\n  \"energijaKcal\": 75\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Uredi neobstoječe živilo (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Admin-Kljuc",
+                "value": "{{adminKljuc}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila",
+                "999999"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM ne obstaja {{sufiks}}\",\n  \"skupinaId\": 14,\n  \"energijaKcal\": 75\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Izbriši živilo (DELETE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Admin-Kljuc",
+                "value": "{{adminKljuc}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila/{{zZacasno}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila",
+                "{{zZacasno}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Izbriši že izbrisano živilo (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Admin-Kljuc",
+                "value": "{{adminKljuc}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila/{{zZacasno}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila",
+                "{{zZacasno}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Shramba",
+      "description": "UZ-2.2, 2.5, 2.6, 2.7: shramba, pregled, rok, poraba in zavržki",
+      "item": [
+        {
+          "name": "Dodaj v shrambo: moka 1 kg",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date(); d.setUTCDate(d.getUTCDate() + (30));",
+                  "pm.collectionVariables.set(\"rokMoka\", d.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Količina je 1 kg\", () => { pm.expect(j.kolicina).to.eql(1); pm.expect(j.enota).to.eql(\"kg\"); });",
+                  "pm.collectionVariables.set(\"zalogaMoka\", j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ziviloId\": {{zMoka}},\n  \"kolicina\": 1,\n  \"enota\": \"kg\",\n  \"lokacija\": \"Shramba\",\n  \"rokUporabnosti\": \"{{rokMoka}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj v shrambo: mleko 200 ml",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date(); d.setUTCDate(d.getUTCDate() + (2));",
+                  "pm.collectionVariables.set(\"rokMleko\", d.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Količina je 200 ml\", () => { pm.expect(j.kolicina).to.eql(200); pm.expect(j.enota).to.eql(\"ml\"); });",
+                  "pm.collectionVariables.set(\"zalogaMleko\", j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ziviloId\": {{zMleko}},\n  \"kolicina\": 200,\n  \"enota\": \"ml\",\n  \"lokacija\": \"Hladilnik\",\n  \"rokUporabnosti\": \"{{rokMleko}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj v shrambo: maslo 250 g",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date(); d.setUTCDate(d.getUTCDate() + (1));",
+                  "pm.collectionVariables.set(\"rokMaslo\", d.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Količina je 250 g\", () => { pm.expect(j.kolicina).to.eql(250); pm.expect(j.enota).to.eql(\"g\"); });",
+                  "pm.collectionVariables.set(\"zalogaMaslo\", j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ziviloId\": {{zMaslo}},\n  \"kolicina\": 250,\n  \"enota\": \"g\",\n  \"lokacija\": \"Hladilnik\",\n  \"rokUporabnosti\": \"{{rokMaslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj v shrambo količino 0 (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor vsebuje napake validacije\", () => pm.expect(pm.response.json()).to.have.property(\"errors\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ziviloId\": {{zMoka}},\n  \"kolicina\": 0,\n  \"enota\": \"g\",\n  \"lokacija\": \"Shramba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj v shrambo neobstoječe živilo (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ziviloId\": 999999,\n  \"kolicina\": 1,\n  \"enota\": \"kg\",\n  \"lokacija\": \"Shramba\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Shramba brez prijave (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seznam shrambe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"V shrambi so 3 zaloge\", () => pm.expect(pm.response.json()).to.have.lengthOf(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Podrobnosti zaloge",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Prava zaloga\", () => pm.expect(pm.response.json().ziviloId).to.eql(Number(pm.collectionVariables.get(\"zMoka\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba/{{zalogaMoka}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba",
+                "{{zalogaMoka}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Zaloga drugega gospodinjstva (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba/{{zalogaMoka}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba",
+                "{{zalogaMoka}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pregled po lokaciji Hladilnik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"V hladilniku sta 2 živili\", () => pm.expect(j.stevilo).to.eql(2));",
+                  "pm.test(\"Štetje po lokacijah\", () => { pm.expect(j.poLokacijah.Hladilnik).to.eql(2); pm.expect(j.poLokacijah.Shramba).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba/pregled?lokacija=Hladilnik",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba",
+                "pregled"
+              ],
+              "query": [
+                {
+                  "key": "lokacija",
+                  "value": "Hladilnik"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Razvrščanje po roku",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Najprej živilo z najbližjim rokom (maslo)\", () => pm.expect(j[0].ziviloId).to.eql(Number(pm.collectionVariables.get(\"zMaslo\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba/po-roku",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba",
+                "po-roku"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Poraba dela zaloge",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Ostane 0,9 kg\", () => pm.expect(j.zaloga.kolicina).to.eql(0.9));",
+                  "pm.test(\"Zapisan dogodek Porabljeno\", () => pm.expect(j.dogodek.vrsta).to.eql(\"Porabljeno\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba/{{zalogaMoka}}/poraba",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba",
+                "{{zalogaMoka}}",
+                "poraba"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kolicina\": 0.1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Poraba več, kot je na voljo (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba/{{zalogaMoka}}/poraba",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba",
+                "{{zalogaMoka}}",
+                "poraba"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kolicina\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Zavržek dela zaloge",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Ostane 200 g masla\", () => pm.expect(j.zaloga.kolicina).to.eql(200));",
+                  "pm.test(\"Razlog je shranjen\", () => pm.expect(j.dogodek.razlog).to.eql(\"pokvarjeno\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba/{{zalogaMaslo}}/zavrzek",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba",
+                "{{zalogaMaslo}}",
+                "zavrzek"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kolicina\": 50,\n  \"razlog\": \"pokvarjeno\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Zgodovina porabe in zavržkov",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Dva dogodka\", () => pm.expect(j).to.have.lengthOf(2));",
+                  "pm.test(\"Najnovejši je zavržek\", () => pm.expect(j[0].vrsta).to.eql(\"Zavrzeno\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba/dogodki",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba",
+                "dogodki"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Izbriši živilo, ki je v shrambi (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Admin-Kljuc",
+                "value": "{{adminKljuc}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/zivila/{{zMoka}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "zivila",
+                "{{zMoka}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Recepti",
+      "description": "UZ-3.1 do 3.8: recepti, hranilne vrednosti, iskanje, shramba, nakupovalni seznam, skuhal sem",
+      "item": [
+        {
+          "name": "Dodaj recept Palačinke (javen)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set(\"receptPalacinke\", j.id);",
+                  "pm.test(\"Ima glavo Location\", () => pm.response.to.have.header(\"Location\"));",
+                  "pm.test(\"Koraki so v pravem vrstnem redu\", () => pm.expect(j.koraki).to.eql([\"Zmešaj moko in mleko.\", \"Dodaj stopljeno maslo.\", \"Peci na vroči ponvi.\"]));",
+                  "pm.test(\"Samodejni izračun kalorij: 1373,4 kcal skupaj, 686,7 na porcijo\", () => { pm.expect(j.hranilneVrednosti.skupaj.energijaKcal).to.eql(1373.4); pm.expect(j.hranilneVrednosti.naPorcijo.energijaKcal).to.eql(686.7); });",
+                  "pm.test(\"Prispevek masla 20 g = 143,4 kcal\", () => pm.expect(j.hranilneVrednosti.sestavine[2].hranila.energijaKcal).to.eql(143.4));",
+                  "pm.test(\"Čas priprave, omejitve in javnost\", () => { pm.expect(j.casPripraveMin).to.eql(30); pm.expect(j.prehranskeOmejitve).to.include(\"Vegetarijansko\"); pm.expect(j.javen).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM Palacinke {{sufiks}}\",\n  \"opis\": \"Recept za funkcionalne teste\",\n  \"steviloPorcij\": 2,\n  \"casPripraveMin\": 30,\n  \"prehranskeOmejitveIds\": [1],\n  \"javen\": true,\n  \"sestavine\": [\n    { \"ziviloId\": {{zMoka}}, \"kolicina\": 250, \"enota\": \"g\" },\n    { \"ziviloId\": {{zMleko}}, \"kolicina\": 500, \"enota\": \"ml\" },\n    { \"ziviloId\": {{zMaslo}}, \"kolicina\": 20, \"enota\": \"g\" }\n  ],\n  \"koraki\": [\"Zmešaj moko in mleko.\", \"Dodaj stopljeno maslo.\", \"Peci na vroči ponvi.\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj recept Kruh (zaseben)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"receptKruh\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM Kruh {{sufiks}}\",\n  \"opis\": \"Recept za funkcionalne teste\",\n  \"steviloPorcij\": 4,\n  \"casPripraveMin\": 120,\n  \"prehranskeOmejitveIds\": [],\n  \"javen\": false,\n  \"sestavine\": [\n    { \"ziviloId\": {{zMoka}}, \"kolicina\": 500, \"enota\": \"g\" },\n    { \"ziviloId\": {{zKvas}}, \"kolicina\": 20, \"enota\": \"g\" }\n  ],\n  \"koraki\": [\"Zamesi testo.\", \"Speci.\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Recept brez imena (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor vsebuje napake validacije\", () => pm.expect(pm.response.json()).to.have.property(\"errors\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"\",\n  \"opis\": \"Recept za funkcionalne teste\",\n  \"steviloPorcij\": 2,\n  \"casPripraveMin\": 30,\n  \"prehranskeOmejitveIds\": [],\n  \"javen\": false,\n  \"sestavine\": [\n    { \"ziviloId\": {{zMoka}}, \"kolicina\": 250, \"enota\": \"g\" },\n    { \"ziviloId\": {{zMleko}}, \"kolicina\": 500, \"enota\": \"ml\" },\n    { \"ziviloId\": {{zMaslo}}, \"kolicina\": 20, \"enota\": \"g\" }\n  ],\n  \"koraki\": [\"Zmešaj moko in mleko.\", \"Dodaj stopljeno maslo.\", \"Peci na vroči ponvi.\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Recept z 0 porcijami (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor vsebuje napake validacije\", () => pm.expect(pm.response.json()).to.have.property(\"errors\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM Napacen {{sufiks}}\",\n  \"opis\": \"Recept za funkcionalne teste\",\n  \"steviloPorcij\": 0,\n  \"casPripraveMin\": 30,\n  \"prehranskeOmejitveIds\": [],\n  \"javen\": false,\n  \"sestavine\": [\n    { \"ziviloId\": {{zMoka}}, \"kolicina\": 250, \"enota\": \"g\" },\n    { \"ziviloId\": {{zMleko}}, \"kolicina\": 500, \"enota\": \"ml\" },\n    { \"ziviloId\": {{zMaslo}}, \"kolicina\": 20, \"enota\": \"g\" }\n  ],\n  \"koraki\": [\"Zmešaj moko in mleko.\", \"Dodaj stopljeno maslo.\", \"Peci na vroči ponvi.\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Recept brez sestavin (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor vsebuje napake validacije\", () => pm.expect(pm.response.json()).to.have.property(\"errors\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM Prazen {{sufiks}}\",\n  \"steviloPorcij\": 2,\n  \"sestavine\": [],\n  \"koraki\": [\n    \"Nic.\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Recept z neobstoječim živilom (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor vsebuje napake validacije\", () => pm.expect(pm.response.json()).to.have.property(\"errors\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM Neznano {{sufiks}}\",\n  \"steviloPorcij\": 2,\n  \"sestavine\": [\n    {\n      \"ziviloId\": 999999,\n      \"kolicina\": 100,\n      \"enota\": \"g\"\n    }\n  ],\n  \"koraki\": [\n    \"Nic.\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Recept brez prijave (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM Anonimen {{sufiks}}\",\n  \"opis\": \"Recept za funkcionalne teste\",\n  \"steviloPorcij\": 2,\n  \"casPripraveMin\": 30,\n  \"prehranskeOmejitveIds\": [],\n  \"javen\": false,\n  \"sestavine\": [\n    { \"ziviloId\": {{zMoka}}, \"kolicina\": 250, \"enota\": \"g\" },\n    { \"ziviloId\": {{zMleko}}, \"kolicina\": 500, \"enota\": \"ml\" },\n    { \"ziviloId\": {{zMaslo}}, \"kolicina\": 20, \"enota\": \"g\" }\n  ],\n  \"koraki\": [\"Zmešaj moko in mleko.\", \"Dodaj stopljeno maslo.\", \"Peci na vroči ponvi.\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Seznam mojih receptov",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Uporabnik A ima 2 recepta\", () => pm.expect(pm.response.json()).to.have.lengthOf(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Podrobnosti recepta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Recept ima 3 sestavine\", () => pm.expect(j.sestavine).to.have.lengthOf(3));",
+                  "pm.test(\"Ustreza shemi\", () => pm.response.to.have.jsonSchema({type: \"object\", required: [\"id\", \"ime\", \"steviloPorcij\", \"sestavine\", \"koraki\", \"hranilneVrednosti\", \"javen\"], properties: {sestavine: {type: \"array\", items: {type: \"object\", required: [\"ziviloId\", \"zivilo\", \"kolicina\", \"enota\"]}}}}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Neobstoječ recept (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Uredi recept: 4 porcije (PUT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Ponoven izračun na porcijo: 343,4 kcal\", () => pm.expect(j.hranilneVrednosti.naPorcijo.energijaKcal).to.eql(343.4));",
+                  "pm.test(\"Skupaj ostane 1373,4 kcal\", () => pm.expect(j.hranilneVrednosti.skupaj.energijaKcal).to.eql(1373.4));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM Palacinke {{sufiks}}\",\n  \"opis\": \"Recept za funkcionalne teste\",\n  \"steviloPorcij\": 4,\n  \"casPripraveMin\": 30,\n  \"prehranskeOmejitveIds\": [1],\n  \"javen\": true,\n  \"sestavine\": [\n    { \"ziviloId\": {{zMoka}}, \"kolicina\": 250, \"enota\": \"g\" },\n    { \"ziviloId\": {{zMleko}}, \"kolicina\": 500, \"enota\": \"ml\" },\n    { \"ziviloId\": {{zMaslo}}, \"kolicina\": 20, \"enota\": \"g\" }\n  ],\n  \"koraki\": [\"Zmešaj moko in mleko.\", \"Dodaj stopljeno maslo.\", \"Peci na vroči ponvi.\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Uredi tuj recept (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM Vdor {{sufiks}}\",\n  \"opis\": \"Recept za funkcionalne teste\",\n  \"steviloPorcij\": 4,\n  \"casPripraveMin\": 30,\n  \"prehranskeOmejitveIds\": [],\n  \"javen\": true,\n  \"sestavine\": [\n    { \"ziviloId\": {{zMoka}}, \"kolicina\": 250, \"enota\": \"g\" },\n    { \"ziviloId\": {{zMleko}}, \"kolicina\": 500, \"enota\": \"ml\" },\n    { \"ziviloId\": {{zMaslo}}, \"kolicina\": 20, \"enota\": \"g\" }\n  ],\n  \"koraki\": [\"Zmešaj moko in mleko.\", \"Dodaj stopljeno maslo.\", \"Peci na vroči ponvi.\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Uredi neobstoječ recept (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "999999"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"PM Ne obstaja {{sufiks}}\",\n  \"opis\": \"Recept za funkcionalne teste\",\n  \"steviloPorcij\": 4,\n  \"casPripraveMin\": 30,\n  \"prehranskeOmejitveIds\": [],\n  \"javen\": true,\n  \"sestavine\": [\n    { \"ziviloId\": {{zMoka}}, \"kolicina\": 250, \"enota\": \"g\" },\n    { \"ziviloId\": {{zMleko}}, \"kolicina\": 500, \"enota\": \"ml\" },\n    { \"ziviloId\": {{zMaslo}}, \"kolicina\": 20, \"enota\": \"g\" }\n  ],\n  \"koraki\": [\"Zmešaj moko in mleko.\", \"Dodaj stopljeno maslo.\", \"Peci na vroči ponvi.\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Hranilna vrednost recepta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Skupaj 1373,4 kcal\", () => pm.expect(j.skupaj.energijaKcal).to.eql(1373.4));",
+                  "pm.test(\"Makrohranila skupaj\", () => { pm.expect(j.skupaj.beljakovine).to.eql(41.7); pm.expect(j.skupaj.mascobe).to.eql(36.7); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}/hranilna-vrednost",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}",
+                "hranilna-vrednost"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Iskanje po imenu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Najde samo Palačinke\", () => { pm.expect(j).to.have.lengthOf(1); pm.expect(j[0].id).to.eql(Number(pm.collectionVariables.get(\"receptPalacinke\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/iskanje?ime=palac",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "iskanje"
+              ],
+              "query": [
+                {
+                  "key": "ime",
+                  "value": "palac"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Iskanje s kombinacijo filtrov",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Najde 1 recept\", () => pm.expect(pm.response.json()).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/iskanje?maxCas=60&omejitve=1&maxKcal=400",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "iskanje"
+              ],
+              "query": [
+                {
+                  "key": "maxCas",
+                  "value": "60"
+                },
+                {
+                  "key": "omejitve",
+                  "value": "1"
+                },
+                {
+                  "key": "maxKcal",
+                  "value": "400"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Iskanje brez zadetkov",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Prazen seznam\", () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/iskanje?ime=ne-obstaja-xyz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "iskanje"
+              ],
+              "query": [
+                {
+                  "key": "ime",
+                  "value": "ne-obstaja-xyz"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Iskanje z neveljavnimi filtri (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/iskanje?minKcal=500&maxKcal=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "iskanje"
+              ],
+              "query": [
+                {
+                  "key": "minKcal",
+                  "value": "500"
+                },
+                {
+                  "key": "maxKcal",
+                  "value": "100"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recepti iz shrambe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Palačinke: 2 od 3 sestavin = 67 %\", () => { pm.expect(j[0].receptId).to.eql(Number(pm.collectionVariables.get(\"receptPalacinke\"))); pm.expect(j[0].odstotekNaVoljo).to.eql(67); pm.expect(j[0].imamVse).to.be.false; });",
+                  "pm.test(\"Kruh: 1 od 2 sestavin = 50 %\", () => pm.expect(j[1].odstotekNaVoljo).to.eql(50));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/iz-shrambe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "iz-shrambe"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reši hrano (3 dni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Kritični živili: maslo in mleko\", () => pm.expect(j.zivila).to.have.lengthOf(2));",
+                  "pm.test(\"Predlagane so Palačinke z najbližjim rokom čez 1 dan\", () => { pm.expect(j.recepti).to.have.lengthOf(1); pm.expect(j.recepti[0].dniDoRoka).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/resi-hrano?dni=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "resi-hrano"
+              ],
+              "query": [
+                {
+                  "key": "dni",
+                  "value": "3"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reši hrano z 0 dnevi (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/resi-hrano?dni=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "resi-hrano"
+              ],
+              "query": [
+                {
+                  "key": "dni",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Manjkajoče sestavine",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Manjka samo mleko\", () => pm.expect(j.manjka).to.have.lengthOf(1));",
+                  "pm.test(\"Dokupiti 300 ml mleka\", () => { pm.expect(j.manjka[0].dokupiti).to.eql(300); pm.expect(j.manjka[0].enota).to.eql(\"ml\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}/manjkajoce",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}",
+                "manjkajoce"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Manjkajoče na nakupovalni seznam",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Dodano 1 živilo\", () => pm.expect(pm.response.json().dodano).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}/manjkajoce-na-seznam",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}",
+                "manjkajoce-na-seznam"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Manjkajoče ponovno (brez podvajanja)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Nič novega, mleko je že na seznamu\", () => { pm.expect(j.dodano).to.be.empty; pm.expect(j.zeNaSeznamu).to.have.lengthOf(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}/manjkajoce-na-seznam",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}",
+                "manjkajoce-na-seznam"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Nakupovalni seznam",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Na seznamu je 300 ml mleka\", () => { pm.expect(j).to.have.lengthOf(1); pm.expect(j[0].kolicina).to.eql(300); pm.expect(j[0].enota).to.eql(\"ml\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/nakupovalni-seznam",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "nakupovalni-seznam"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Skuhal sem: manjka sestavina (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Manjka kvas\", () => pm.expect(pm.response.json().manjka[0].ziviloId).to.eql(Number(pm.collectionVariables.get(\"zKvas\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptKruh}}/skuhal-sem",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptKruh}}",
+                "skuhal-sem"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Skuhal sem: Palačinke",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Priprava je nova\", () => pm.expect(j.zeZabelezeno).to.be.false);",
+                  "pm.test(\"Porabljenih 250 g moke\", () => pm.expect(j.poraba[0].porabljeno).to.eql(250));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}/skuhal-sem",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}",
+                "skuhal-sem"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kljubTemu\": true,\n  \"kljuc\": \"postman-{{sufiks}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Skuhal sem: isti ključ ne odšteje znova",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Že zabeleženo, nič porabljeno\", () => { pm.expect(j.zeZabelezeno).to.be.true; pm.expect(j.poraba).to.be.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}/skuhal-sem",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}",
+                "skuhal-sem"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kljubTemu\": true,\n  \"kljuc\": \"postman-{{sufiks}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Zaloga moke po pripravi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ostane 0,65 kg moke\", () => pm.expect(pm.response.json().kolicina).to.eql(0.65));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/shramba/{{zalogaMoka}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shramba",
+                "{{zalogaMoka}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Skuhal sem z 0 porcijami (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}/skuhal-sem",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}",
+                "skuhal-sem"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"steviloPorcij\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Ocene in komentarji",
+      "description": "UZ-3.9",
+      "item": [
+        {
+          "name": "Drug uporabnik vidi javen recept",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Drug uporabnik ne vidi zasebnega recepta (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptKruh}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptKruh}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Oddaj oceno in komentar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Ocena 5 od uporabnika B\", () => { pm.expect(j.ocena).to.eql(5); pm.expect(j.uporabnik).to.eql(\"Tester B\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}/ocene",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}",
+                "ocene"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ocena\": 5,\n  \"komentar\": \"Odlične!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Komentar brez ocene",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Ocena je prazna\", () => pm.expect(pm.response.json().ocena).to.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}/ocene",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}",
+                "ocene"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"komentar\": \"Naredil sem jih še enkrat.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ocena 6 (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor vsebuje napake validacije\", () => pm.expect(pm.response.json()).to.have.property(\"errors\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}/ocene",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}",
+                "ocene"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ocena\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Brez ocene in komentarja (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}/ocene",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}",
+                "ocene"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ocena zasebnega tujega recepta (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptKruh}}/ocene",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptKruh}}",
+                "ocene"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ocena\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ocene in komentarji recepta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Povprečje 5 iz 1 ocene\", () => { pm.expect(j.povprecnaOcena).to.eql(5); pm.expect(j.steviloOcen).to.eql(1); });",
+                  "pm.test(\"Dve mnenji, najnovejše prvo\", () => { pm.expect(j.mnenja).to.have.lengthOf(2); pm.expect(j.mnenja[0].ocena).to.be.null; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recepti/{{receptPalacinke}}/ocene",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recepti",
+                "{{receptPalacinke}}",
+                "ocene"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Priljubljeni recepti",
+      "description": "UZ-3.10",
+      "item": [
+        {
+          "name": "Dodaj med priljubljene",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Shranjeno prvič\", () => pm.expect(pm.response.json().zeShranjen).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/priljubljeni/{{receptPalacinke}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "priljubljeni",
+                "{{receptPalacinke}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ponovno dodaj (brez podvajanja)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Že shranjeno\", () => pm.expect(pm.response.json().zeShranjen).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/priljubljeni/{{receptPalacinke}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "priljubljeni",
+                "{{receptPalacinke}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Dodaj zaseben tuj recept (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/priljubljeni/{{receptKruh}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "priljubljeni",
+                "{{receptKruh}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Moji priljubljeni (B)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"En recept, samo enkrat\", () => { pm.expect(j).to.have.lengthOf(1); pm.expect(j[0].id).to.eql(Number(pm.collectionVariables.get(\"receptPalacinke\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/priljubljeni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "priljubljeni"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ločena zbirka (A je prazna)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Zbirka A je prazna\", () => pm.expect(pm.response.json()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/priljubljeni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "priljubljeni"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Odstrani iz priljubljenih (DELETE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/priljubljeni/{{receptPalacinke}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "priljubljeni",
+                "{{receptPalacinke}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Odstrani še enkrat (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/priljubljeni/{{receptPalacinke}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "priljubljeni",
+                "{{receptPalacinke}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Odjava",
+      "description": "UZ-1.1: odjava razveljavi žeton",
+      "item": [
+        {
+          "name": "Odjava",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/odjava",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "odjava"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Star žeton po odjavi ne velja (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statusna koda je 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/jaz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "jaz"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5165"
+    },
+    {
+      "key": "adminKljuc",
+      "value": "lokalni-admin-kljuc"
+    },
+    {
+      "key": "sufiks",
+      "value": ""
+    },
+    {
+      "key": "tokenA",
+      "value": ""
+    },
+    {
+      "key": "tokenB",
+      "value": ""
+    },
+    {
+      "key": "uporabnikA",
+      "value": ""
+    },
+    {
+      "key": "uporabnikB",
+      "value": ""
+    },
+    {
+      "key": "zMoka",
+      "value": ""
+    },
+    {
+      "key": "zMleko",
+      "value": ""
+    },
+    {
+      "key": "zMaslo",
+      "value": ""
+    },
+    {
+      "key": "zKvas",
+      "value": ""
+    },
+    {
+      "key": "zZacasno",
+      "value": ""
+    },
+    {
+      "key": "zalogaMoka",
+      "value": ""
+    },
+    {
+      "key": "zalogaMleko",
+      "value": ""
+    },
+    {
+      "key": "zalogaMaslo",
+      "value": ""
+    },
+    {
+      "key": "rokMoka",
+      "value": ""
+    },
+    {
+      "key": "rokMleko",
+      "value": ""
+    },
+    {
+      "key": "rokMaslo",
+      "value": ""
+    },
+    {
+      "key": "receptPalacinke",
+      "value": ""
+    },
+    {
+      "key": "receptKruh",
+      "value": ""
+    }
+  ]
+}
