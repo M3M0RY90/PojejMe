@@ -111,6 +111,24 @@ namespace PojejMe.Api.Data.Migrations
                     b.ToTable("OceneReceptov");
                 });
 
+            modelBuilder.Entity("PojejMe.Api.Models.Recepti.PriljubljenRecept", b =>
+                {
+                    b.Property<int>("UporabnikId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReceptId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DodanoOb")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("UporabnikId", "ReceptId");
+
+                    b.HasIndex("ReceptId");
+
+                    b.ToTable("PriljubljeniRecepti");
+                });
+
             modelBuilder.Entity("PojejMe.Api.Models.Recepti.PripravaRecepta", b =>
                 {
                     b.Property<int>("Id")
@@ -803,6 +821,25 @@ namespace PojejMe.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("PojejMe.Api.Models.Recepti.OcenaRecepta", b =>
+                {
+                    b.HasOne("PojejMe.Api.Models.Recepti.Recept", "Recept")
+                        .WithMany()
+                        .HasForeignKey("ReceptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Uporabnik", "Uporabnik")
+                        .WithMany()
+                        .HasForeignKey("UporabnikId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Recept");
+
+                    b.Navigation("Uporabnik");
+                });
+
+            modelBuilder.Entity("PojejMe.Api.Models.Recepti.PriljubljenRecept", b =>
                 {
                     b.HasOne("PojejMe.Api.Models.Recepti.Recept", "Recept")
                         .WithMany()

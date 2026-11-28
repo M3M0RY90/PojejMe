@@ -29,6 +29,7 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
     public DbSet<KorakPriprave> KorakiPriprave => Set<KorakPriprave>();
     public DbSet<PripravaRecepta> PripraveReceptov => Set<PripravaRecepta>();
     public DbSet<OcenaRecepta> OceneReceptov => Set<OcenaRecepta>();
+    public DbSet<PriljubljenRecept> PriljubljeniRecepti => Set<PriljubljenRecept>();
 
     // --- Sklop 4: načrtovanje, skupno življenje in stroški ---
 
@@ -218,6 +219,15 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
             e.Property(o => o.Komentar).HasMaxLength(1000);
             e.HasOne(o => o.Recept).WithMany().HasForeignKey(o => o.ReceptId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(o => o.Uporabnik).WithMany().HasForeignKey(o => o.UporabnikId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // --- Sklop 3: UZ-3.10 Priljubljeni recepti ---
+        modelBuilder.Entity<PriljubljenRecept>(e =>
+        {
+            // sestavljen ključ: isti recept je pri istem uporabniku lahko shranjen samo enkrat (pogoj 5)
+            e.HasKey(p => new { p.UporabnikId, p.ReceptId });
+            e.HasOne(p => p.Uporabnik).WithMany().HasForeignKey(p => p.UporabnikId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(p => p.Recept).WithMany().HasForeignKey(p => p.ReceptId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
