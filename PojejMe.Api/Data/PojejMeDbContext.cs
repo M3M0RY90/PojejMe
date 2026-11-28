@@ -37,6 +37,9 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
         modelBuilder.Entity<Gospodinjstvo>(e =>
         {
             e.Property(g => g.Ime).HasMaxLength(100);
+            // UZ-1.3: koda za povabilo je enolična (več vrednosti NULL MySQL dovoli)
+            e.Property(g => g.Koda).HasMaxLength(8);
+            e.HasIndex(g => g.Koda).IsUnique();
             e.HasMany(g => g.Clani).WithOne(u => u.Gospodinjstvo).HasForeignKey(u => u.GospodinjstvoId);
             // testni podatki, dokler sklop 1 nima registracije
             e.HasData(
