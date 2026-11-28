@@ -44,7 +44,8 @@ public class ReceptiController(PojejMeDbContext db, IWebHostEnvironment okolje) 
     public async Task<ActionResult<ReceptOdgovor>> Podrobno(int id)
     {
         var uporabnikId = TrenutniUporabnikId();
-        var recept = await ReceptiZVsem().FirstOrDefaultAsync(r => r.Id == id && r.AvtorId == uporabnikId);
+        // svoj recept ali javen recept drugega uporabnika (UZ-3.9); zasebni tuji recepti vrnejo 404
+        var recept = await ReceptiZVsem().FirstOrDefaultAsync(r => r.Id == id && (r.AvtorId == uporabnikId || r.Javen));
         if (recept is null) return NotFound();
         return ReceptOdgovor.Iz(recept);
     }
@@ -406,6 +407,7 @@ public class ReceptiController(PojejMeDbContext db, IWebHostEnvironment okolje) 
         recept.CasPripraveMin = vnos.CasPripraveMin;
         recept.PrehranskeOmejitve.Clear();
         recept.PrehranskeOmejitve.AddRange(omejitve);
+        recept.Javen = vnos.Javen;
         recept.Sestavine = vnos.Sestavine
             .Select(s => new SestavinaRecepta { ZiviloId = s.ZiviloId, Kolicina = s.Kolicina, Enota = s.Enota!.Value })
             .ToList();

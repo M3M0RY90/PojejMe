@@ -16,6 +16,9 @@ public class Recept
     public int? CasPripraveMin { get; set; }
     public List<PrehranskaOmejitev> PrehranskeOmejitve { get; set; } = [];
 
+    // UZ-3.9: javen recept lahko drugi uporabniki vidijo, ocenijo in komentirajo (ureja ga samo avtor)
+    public bool Javen { get; set; }
+
     public int AvtorId { get; set; }
     public Uporabnik Avtor { get; set; } = null!;
 

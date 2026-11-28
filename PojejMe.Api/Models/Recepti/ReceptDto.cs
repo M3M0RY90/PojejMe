@@ -24,6 +24,9 @@ public class ReceptVnos
     // UZ-3.6: Id-ji prehranskih omejitev (GET /api/profil/omejitve), ki jim recept ustreza
     public List<int> PrehranskeOmejitveIds { get; set; } = [];
 
+    // UZ-3.9: ali lahko recept vidijo, ocenijo in komentirajo drugi uporabniki (privzeto zaseben)
+    public bool Javen { get; set; }
+
     [MinLength(1, ErrorMessage = "Recept mora imeti vsaj eno sestavino.")]
     public List<SestavinaVnos> Sestavine { get; set; } = [];
 
@@ -58,7 +61,8 @@ public record ReceptOdgovor(
     DateTime? PosodobljenOb,
     PovzetekHranil HranilneVrednosti, // UZ-3.3: izračunano samodejno iz sestavin
     int? CasPripraveMin,               // UZ-3.6
-    List<string> PrehranskeOmejitve)   // UZ-3.6
+    List<string> PrehranskeOmejitve,   // UZ-3.6
+    bool Javen)                        // UZ-3.9
 {
     public static ReceptOdgovor Iz(Recept r) => new(
         r.Id,
@@ -72,5 +76,6 @@ public record ReceptOdgovor(
         r.PosodobljenOb,
         HranilnaVrednost.Povzetek(r),
         r.CasPripraveMin,
-        r.PrehranskeOmejitve.OrderBy(o => o.Id).Select(o => o.Ime).ToList());
+        r.PrehranskeOmejitve.OrderBy(o => o.Id).Select(o => o.Ime).ToList(),
+        r.Javen);
 }

@@ -28,6 +28,7 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
     public DbSet<SestavinaRecepta> SestavineReceptov => Set<SestavinaRecepta>();
     public DbSet<KorakPriprave> KorakiPriprave => Set<KorakPriprave>();
     public DbSet<PripravaRecepta> PripraveReceptov => Set<PripravaRecepta>();
+    public DbSet<OcenaRecepta> OceneReceptov => Set<OcenaRecepta>();
 
     // --- Sklop 4: načrtovanje, skupno življenje in stroški ---
 
@@ -209,6 +210,14 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
             // isti ključ za isti recept je lahko zabeležen samo enkrat (pogoj 6 pri UZ-3.7)
             e.HasIndex(p => new { p.ReceptId, p.Kljuc }).IsUnique();
             e.HasOne(p => p.Recept).WithMany().HasForeignKey(p => p.ReceptId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // --- Sklop 3: UZ-3.9 Ocene in komentarji ---
+        modelBuilder.Entity<OcenaRecepta>(e =>
+        {
+            e.Property(o => o.Komentar).HasMaxLength(1000);
+            e.HasOne(o => o.Recept).WithMany().HasForeignKey(o => o.ReceptId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(o => o.Uporabnik).WithMany().HasForeignKey(o => o.UporabnikId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

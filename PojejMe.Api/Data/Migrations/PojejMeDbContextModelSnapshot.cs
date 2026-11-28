@@ -78,6 +78,39 @@ namespace PojejMe.Api.Data.Migrations
                     b.ToTable("KorakiPriprave");
                 });
 
+            modelBuilder.Entity("PojejMe.Api.Models.Recepti.OcenaRecepta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Komentar")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<int?>("Ocena")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReceptId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UporabnikId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UstvarjenoOb")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReceptId");
+
+                    b.HasIndex("UporabnikId");
+
+                    b.ToTable("OceneReceptov");
+                });
+
             modelBuilder.Entity("PojejMe.Api.Models.Recepti.PripravaRecepta", b =>
                 {
                     b.Property<int>("Id")
@@ -125,6 +158,9 @@ namespace PojejMe.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
+
+                    b.Property<bool>("Javen")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("Opis")
                         .HasMaxLength(1000)
@@ -764,6 +800,25 @@ namespace PojejMe.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Recept");
+                });
+
+            modelBuilder.Entity("PojejMe.Api.Models.Recepti.OcenaRecepta", b =>
+                {
+                    b.HasOne("PojejMe.Api.Models.Recepti.Recept", "Recept")
+                        .WithMany()
+                        .HasForeignKey("ReceptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Uporabnik", "Uporabnik")
+                        .WithMany()
+                        .HasForeignKey("UporabnikId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Recept");
+
+                    b.Navigation("Uporabnik");
                 });
 
             modelBuilder.Entity("PojejMe.Api.Models.Recepti.PripravaRecepta", b =>
