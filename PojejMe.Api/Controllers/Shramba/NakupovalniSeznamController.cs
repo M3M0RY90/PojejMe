@@ -28,6 +28,24 @@ public class NakupovalniSeznamController(PojejMeDbContext db) : ControllerBase
         return postavke.Select(PostavkaSeznamaOdgovor.Iz).ToList();
     }
 
+    // UZ-2.3 Ocena nakupovalnega seznama glede na pretekle zavržke in trenutne zaloge
+    [HttpGet("ocena")]
+    public async Task<ActionResult<OcenaSeznamaOdgovor>> Ocena([FromHeader(Name = "X-Uporabnik-Id")] int? uporabnikId)
+    {
+        var uporabnik = await TrenutniUporabnik.Nalozi(db, User, uporabnikId);
+        if (uporabnik is null) return NeznanUporabnik();
+        var gid = uporabnik.GospodinjstvoId;
+
+        var postavke = await db.PostavkeNakupovalnegaSeznama.AsNoTracking()
+            .Include(p => p.Zivilo).Where(p => p.GospodinjstvoId == gid).OrderBy(p => p.Id).ToListAsync();
+        var zaloge = await db.ZalogeShrambe.AsNoTracking().Where(z => z.GospodinjstvoId == gid).ToListAsync();
+        // vsi zavržki gospodinjstva: prazen seznam pomeni, da zgodovine še ni (obdobje 30 dni upošteva storitev)
+        var zavrzki = await db.DogodkiZaloge.AsNoTracking()
+            .Where(d => d.GospodinjstvoId == gid && d.Vrsta == VrstaDogodka.Zavrzeno).ToListAsync();
+
+        return OcenaSeznama.Izracunaj(postavke, zaloge, zavrzki, Svezost.Danes());
+    }
+
     // ročni vnos izdelka s količino: živilo iz baze (ziviloId) ali prosto besedilo (ime)
     [HttpPost]
     public async Task<ActionResult<PostavkaSeznamaOdgovor>> Dodaj(
