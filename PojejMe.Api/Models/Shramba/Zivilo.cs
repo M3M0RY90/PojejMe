@@ -19,6 +19,11 @@ public class Zivilo
     public decimal Vlaknine { get; set; }
     public decimal Sol { get; set; }
 
+    // UZ-1.6 ocena vrednosti zavržene hrane: cena za 1 enoto CenaEnota (npr. 2,50 EUR za 1 kg ali za 1 kos)
+    // brez cene (null) se živilo pri vrednosti ne šteje, v statistiki pa je označeno kot "brez cene"
+    public decimal? Cena { get; set; }
+    public Enota? CenaEnota { get; set; }
+
     // povezava več-na-več: eno živilo ima lahko več alergenov
     public List<Alergen> Alergeni { get; set; } = [];
 }
