@@ -103,6 +103,22 @@ public class ShrambaController(PojejMeDbContext db) : ControllerBase
         return lokacija is null ? "Shramba je prazna." : $"Lokacija {lokacija} je prazna.";
     }
 
+    // UZ-2.4 Predlog roka uporabnosti: pokliče se pred dodajanjem, uporabnik predlog sprejme ali spremeni
+    [HttpGet("predlog-roka")]
+    public async Task<ActionResult<PredlogRokaOdgovor>> Predlog([FromQuery] int ziviloId, [FromQuery] Lokacija lokacija)
+    {
+        var zivilo = await db.Zivila.Include(z => z.Skupina).FirstOrDefaultAsync(z => z.Id == ziviloId);
+        if (zivilo is null) return NotFound();
+
+        var dni = PredlogRoka.DniZa(zivilo.SkupinaId, lokacija);
+        var rok = PredlogRoka.Datum(zivilo.SkupinaId, lokacija, Svezost.Danes());
+        var sporocilo = dni is null
+            ? $"Za {zivilo.Skupina.Ime} ({lokacija}) ni pravila, rok vpiši sam."
+            : $"{zivilo.Skupina.Ime} ({lokacija}): {dni} dni, predlagan rok {rok:d. M. yyyy}.";
+
+        return new PredlogRokaOdgovor(zivilo.Id, zivilo.Ime, zivilo.Skupina.Ime, lokacija, dni, rok, sporocilo);
+    }
+
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ZalogaOdgovor>> Podrobno(
         int id, [FromHeader(Name = "X-Uporabnik-Id")] int? uporabnikId)
@@ -132,6 +148,11 @@ public class ShrambaController(PojejMeDbContext db) : ControllerBase
                 [nameof(vnos.ZiviloId)] = ["Živilo ne obstaja v bazi živil."]
             }));
 
+        // UZ-2.4: rok, ki ga vpiše uporabnik, ima prednost; če ga ni, vzamemo predlog (če pravilo obstaja)
+        var danes = Svezost.Danes();
+        var predlog = PredlogRoka.Datum(zivilo.SkupinaId, vnos.Lokacija!.Value, danes);
+        var rok = vnos.RokUporabnosti ?? predlog;
+
         var zaloga = new ZalogaShrambe
         {
             GospodinjstvoId = uporabnik.GospodinjstvoId,
@@ -139,7 +160,7 @@ public class ShrambaController(PojejMeDbContext db) : ControllerBase
             Kolicina = vnos.Kolicina,
             Enota = vnos.Enota!.Value,
             Lokacija = vnos.Lokacija!.Value,
-            RokUporabnosti = vnos.RokUporabnosti,
+            RokUporabnosti = rok,
             Dodal = uporabnik,
             DodanoOb = DateTime.UtcNow
         };
@@ -147,8 +168,11 @@ public class ShrambaController(PojejMeDbContext db) : ControllerBase
         await db.SaveChangesAsync();
 
         // rok v preteklosti: vnos dovolimo, a uporabnika opozorimo (pogoj 4 pri UZ-2.2)
-        var danes = Svezost.Danes();
-        var opozorilo = vnos.RokUporabnosti < danes ? "Rok uporabnosti je že potekel." : null;
+        var opozorilo = vnos.RokUporabnosti is not null
+            ? (vnos.RokUporabnosti < danes ? "Rok uporabnosti je že potekel." : null)
+            : predlog is not null
+                ? $"Rok ni vpisan, uporabljen je predlog: {predlog:d. M. yyyy}."
+                : "Za to živilo ni predloga roka, vpiši ga sam.";
 
         return CreatedAtAction(nameof(Podrobno), new { id = zaloga.Id }, ZalogaOdgovor.Iz(zaloga, opozorilo));
     }
