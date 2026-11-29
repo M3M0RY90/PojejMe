@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PojejMe.Api.Data;
@@ -248,6 +247,10 @@ public class ShrambaController(PojejMeDbContext db) : ControllerBase
         if (vse) db.ZalogeShrambe.Remove(zaloga);
         else zaloga.Kolicina -= kolikor;
 
+        // UZ-2.9: porabljeno do konca -> živilo samodejno na nakupovalni seznam (zavržek ne doda)
+        var naSeznam = vse && vrsta == VrstaDogodka.Porabljeno
+            && await DodajNaSeznamCeZmanjka(zaloga, kolikor);
+
         // dogodek in sprememba zaloge se shranita skupaj (ena transakcija)
         await db.SaveChangesAsync();
 
@@ -255,19 +258,36 @@ public class ShrambaController(PojejMeDbContext db) : ControllerBase
         var sporocilo = vse
             ? $"{beseda}: {zaloga.Zivilo.Ime}. Živila ni več v shrambi."
             : $"{beseda} {kolikor:0.##} {zaloga.Enota}, ostane {zaloga.Kolicina:0.##} {zaloga.Enota}.";
+        if (naSeznam) sporocilo += " Dodano na nakupovalni seznam.";
 
-        return new PorabaOdgovor(DogodekOdgovor.Iz(dogodek), vse ? null : ZalogaOdgovor.Iz(zaloga), sporocilo);
+        return new PorabaOdgovor(DogodekOdgovor.Iz(dogodek), vse ? null : ZalogaOdgovor.Iz(zaloga), sporocilo, naSeznam);
     }
 
-    // najprej prijavljeni uporabnik iz žetona, sicer testni uporabnik iz glave X-Uporabnik-Id
-    private Task<Uporabnik?> NaloziUporabnika(int? glavaId)
+    // živilo dodamo samo, če ga v shrambi res ni več (ni druge zaloge) in še ni na seznamu (brez podvajanja)
+    private async Task<bool> DodajNaSeznamCeZmanjka(ZalogaShrambe zaloga, decimal kolicina)
     {
-        var id = int.TryParse(User.FindFirstValue("sub"), out var izZetona) ? izZetona : glavaId;
-        return id is null ? Task.FromResult<Uporabnik?>(null) : db.Uporabniki.FirstOrDefaultAsync(u => u.Id == id);
+        var seImamo = await db.ZalogeShrambe.AnyAsync(z =>
+            z.GospodinjstvoId == zaloga.GospodinjstvoId && z.ZiviloId == zaloga.ZiviloId && z.Id != zaloga.Id);
+        var zeNaSeznamu = await db.PostavkeNakupovalnegaSeznama.AnyAsync(p =>
+            p.GospodinjstvoId == zaloga.GospodinjstvoId && p.ZiviloId == zaloga.ZiviloId);
+        if (seImamo || zeNaSeznamu) return false;
+
+        db.PostavkeNakupovalnegaSeznama.Add(new PostavkaNakupovalnegaSeznama
+        {
+            GospodinjstvoId = zaloga.GospodinjstvoId,
+            ZiviloId = zaloga.ZiviloId,
+            Kolicina = kolicina,
+            Enota = zaloga.Enota,
+            DodanoOb = DateTime.UtcNow,
+            Samodejno = true
+        });
+        return true;
     }
+
+    private Task<Uporabnik?> NaloziUporabnika(int? glavaId) => TrenutniUporabnik.Nalozi(db, User, glavaId);
 
     private ObjectResult NeznanUporabnik() => Problem(
         title: "Neznan uporabnik",
-        detail: "Prijavi se (Authorize) ali v glavi X-Uporabnik-Id pošlji Id testnega uporabnika (1, 2 ali 3).",
+        detail: TrenutniUporabnik.NeznanDetail,
         statusCode: StatusCodes.Status401Unauthorized);
 }

@@ -445,6 +445,9 @@ namespace PojejMe.Api.Data.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<bool>("Samodejno")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int>("ZiviloId")
                         .HasColumnType("int");
 
