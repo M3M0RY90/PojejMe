@@ -622,7 +622,17 @@ namespace PojejMe.Api.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
+                    b.Property<string>("Koda")
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)");
+
+                    b.Property<DateTime?>("KodaPoteceOb")
+                        .HasColumnType("datetime(6)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Koda")
+                        .IsUnique();
 
                     b.ToTable("Gospodinjstva");
 
