@@ -438,6 +438,10 @@ namespace PojejMe.Api.Data.Migrations
                     b.Property<int>("GospodinjstvoId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Ime")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
                     b.Property<int?>("IzReceptaId")
                         .HasColumnType("int");
 
@@ -448,7 +452,7 @@ namespace PojejMe.Api.Data.Migrations
                     b.Property<bool>("Samodejno")
                         .HasColumnType("tinyint(1)");
 
-                    b.Property<int>("ZiviloId")
+                    b.Property<int?>("ZiviloId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -1045,8 +1049,7 @@ namespace PojejMe.Api.Data.Migrations
                     b.HasOne("PojejMe.Api.Models.Shramba.Zivilo", "Zivilo")
                         .WithMany()
                         .HasForeignKey("ZiviloId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Zivilo");
                 });

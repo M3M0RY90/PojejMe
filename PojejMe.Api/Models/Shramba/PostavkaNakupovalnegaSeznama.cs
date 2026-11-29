@@ -8,8 +8,11 @@ public class PostavkaNakupovalnegaSeznama
     public int Id { get; set; }
     public int GospodinjstvoId { get; set; }
 
-    public int ZiviloId { get; set; }
-    public Zivilo Zivilo { get; set; } = null!;
+    // UZ-2.10: izdelek je lahko tudi prosto besedilo (Ime), ki ga v bazi živil ni; tak ima ZiviloId null
+    // in ga je treba pred prenosom v shrambo dopolniti z živilom iz baze
+    public int? ZiviloId { get; set; }
+    public Zivilo? Zivilo { get; set; }
+    public string? Ime { get; set; }
 
     public decimal Kolicina { get; set; }
     public Enota Enota { get; set; }
@@ -23,11 +26,14 @@ public class PostavkaNakupovalnegaSeznama
     public bool Samodejno { get; set; }
 }
 
-// UZ-2.9 ročni vnos na seznam
+// UZ-2.9 ročni vnos na seznam: živilo iz baze (ZiviloId) ali prosto besedilo (Ime, UZ-2.10)
 public class PostavkaSeznamaVnos
 {
     [Range(1, int.MaxValue, ErrorMessage = "Izberi živilo iz baze.")]
-    public int ZiviloId { get; set; }
+    public int? ZiviloId { get; set; }
+
+    [MaxLength(100)]
+    public string? Ime { get; set; }
 
     [Range(0.01, 100000, ErrorMessage = "Količina mora biti večja od 0.")]
     public decimal Kolicina { get; set; }
@@ -36,16 +42,44 @@ public class PostavkaSeznamaVnos
     public Enota? Enota { get; set; }
 }
 
+// UZ-2.10 dopolnitev postavke (npr. izdelku iz prostega besedila izberemo živilo iz baze); prazna polja ostanejo
+public class PostavkaSeznamaDopolnitev
+{
+    [Range(1, int.MaxValue, ErrorMessage = "Izberi živilo iz baze.")]
+    public int? ZiviloId { get; set; }
+
+    [Range(0.01, 100000, ErrorMessage = "Količina mora biti večja od 0.")]
+    public decimal? Kolicina { get; set; }
+
+    public Enota? Enota { get; set; }
+}
+
 public record PostavkaSeznamaOdgovor(
     int Id,
-    int ZiviloId,
+    int? ZiviloId,
     string Zivilo,
     decimal Kolicina,
     Enota Enota,
     int? IzReceptaId,
     bool Samodejno,
+    bool VBaziZivil,
     DateTime DodanoOb)
 {
     public static PostavkaSeznamaOdgovor Iz(PostavkaNakupovalnegaSeznama p) =>
-        new(p.Id, p.ZiviloId, p.Zivilo.Ime, p.Kolicina, p.Enota, p.IzReceptaId, p.Samodejno, p.DodanoOb);
+        new(p.Id, p.ZiviloId, p.Zivilo?.Ime ?? p.Ime ?? "", p.Kolicina, p.Enota, p.IzReceptaId, p.Samodejno,
+            p.ZiviloId is not null, p.DodanoOb);
 }
+
+// UZ-2.10 prenos označenih postavk v shrambo; Lokacija null = privzeta glede na skupino živila
+public class PrenosVShramboVnos
+{
+    [MinLength(1, ErrorMessage = "Označi vsaj eno postavko.")]
+    public List<int> PostavkaIds { get; set; } = [];
+
+    public Lokacija? Lokacija { get; set; }
+}
+
+public record PostavkaZaDopolnitev(int Id, string Ime, string Sporocilo);
+
+public record PrenosVShramboOdgovor(
+    List<ZalogaOdgovor> Preneseno, List<PostavkaZaDopolnitev> PotrebnaDopolnitev, string Sporocilo);
