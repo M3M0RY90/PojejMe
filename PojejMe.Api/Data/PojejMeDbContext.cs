@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PojejMe.Api.Models.Obvestila;
 using PojejMe.Api.Models.Shramba;
 using PojejMe.Api.Models.Uporabniki;
 using PojejMe.Api.Models.Recepti;
@@ -14,6 +15,7 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
     public DbSet<Gospodinjstvo> Gospodinjstva => Set<Gospodinjstvo>();
     public DbSet<Uporabnik> Uporabniki => Set<Uporabnik>();
     public DbSet<PrehranskaOmejitev> PrehranskeOmejitve => Set<PrehranskaOmejitev>();
+    public DbSet<Obvestilo> Obvestila => Set<Obvestilo>();
 
     // --- Sklop 2: shramba in nakupovalni seznam ---
     public DbSet<Zivilo> Zivila => Set<Zivilo>();
@@ -56,6 +58,9 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
             e.Property(u => u.Email).HasMaxLength(255);
             e.HasIndex(u => u.Email).IsUnique();
 
+            // UZ-1.9: obstoječi uporabniki dobijo opozorilo 3 dni pred iztekom
+            e.Property(u => u.ObvestilaDniVnaprej).HasDefaultValue(3);
+
             // UZ-1.2: povezava več-na-več v eno smer (alergen ne pozna uporabnikov), vmesni tabeli poimenujemo sami
             e.HasMany(u => u.Alergeni).WithMany().UsingEntity(j => j.ToTable("UporabnikAlergen"));
             e.HasMany(u => u.PrehranskeOmejitve).WithMany().UsingEntity(j => j.ToTable("UporabnikOmejitev"));
@@ -78,6 +83,16 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
                 new PrehranskaOmejitev { Id = 5, Ime = "Košer" });
         });
 
+        // UZ-1.9 obvestila: eno obvestilo na par (uporabnik, zaloga)
+        modelBuilder.Entity<Obvestilo>(e =>
+        {
+            e.Property(o => o.Zivilo).HasMaxLength(100);
+            e.Property(o => o.Sporocilo).HasMaxLength(300);
+            e.HasIndex(o => new { o.UporabnikId, o.ZalogaId }).IsUnique();
+            e.HasOne(o => o.Uporabnik).WithMany().HasForeignKey(o => o.UporabnikId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         // --- Sklop 2 ---
         modelBuilder.Entity<Zivilo>(e =>
         {
@@ -92,6 +107,10 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
             // vmesna tabela ZiviloAlergen za povezavo več-na-več
             e.HasMany(z => z.Alergeni).WithMany(a => a.Zivila)
                 .UsingEntity(j => j.ToTable("ZiviloAlergen"));
+
+            // UZ-1.6 ocena cene (cena za 1 enoto); enoto hranimo kot besedilo, tako kot drugje
+            e.Property(z => z.Cena).HasPrecision(10, 2);
+            e.Property(z => z.CenaEnota).HasConversion<string>().HasMaxLength(10);
 
             foreach (var lastnost in new[] { nameof(Zivilo.EnergijaKcal), nameof(Zivilo.Beljakovine),
                          nameof(Zivilo.OgljikoviHidrati), nameof(Zivilo.Sladkorji), nameof(Zivilo.Mascobe),

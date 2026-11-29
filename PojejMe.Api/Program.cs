@@ -32,6 +32,12 @@ var podpisniKljuc = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKljuc));
 builder.Services.AddSingleton(podpisniKljuc);
 builder.Services.AddSingleton<ZetonStoritev>();
 
+// UZ-1.9 obvestila o rokih: pošiljanje e-pošte in opravilo v ozadju (samo, če je baza nastavljena)
+builder.Services.AddSingleton<IEposta, SmtpEposta>();
+builder.Services.AddScoped<ObvestilaStoritev>();
+if (!string.IsNullOrEmpty(connectionString))
+    builder.Services.AddHostedService<ObvestilaOpravilo>();
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o =>
     {
@@ -59,12 +65,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     return;
                 }
 
-                var trenutna = await db.Uporabniki
+                var stanje = await db.Uporabniki
                     .Where(u => u.Id == id)
-                    .Select(u => (int?)u.ZetonVerzija)
+                    .Select(u => new { u.ZetonVerzija, u.Blokiran })
                     .FirstOrDefaultAsync();
 
-                if (trenutna != v) ctx.Fail("Žeton ni več veljaven.");
+                // žeton ne velja več po odjavi (verzija) ali če je račun blokiran (UZ-1.10)
+                if (stanje is null || stanje.ZetonVerzija != v || stanje.Blokiran)
+                    ctx.Fail("Žeton ni več veljaven.");
             }
         };
     });

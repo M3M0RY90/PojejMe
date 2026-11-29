@@ -52,6 +52,50 @@ namespace PojejMe.Api.Data.Migrations
                     b.ToTable("ZiviloAlergen", (string)null);
                 });
 
+            modelBuilder.Entity("PojejMe.Api.Models.Obvestila.Obvestilo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("EpostaPoslana")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("Prebrano")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateOnly>("RokUporabnosti")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Sporocilo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<int>("UporabnikId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UstvarjenoOb")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("ZalogaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Zivilo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UporabnikId", "ZalogaId")
+                        .IsUnique();
+
+                    b.ToTable("Obvestila");
+                });
+
             modelBuilder.Entity("PojejMe.Api.Models.Recepti.KorakPriprave", b =>
                 {
                     b.Property<int>("Id")
@@ -563,6 +607,14 @@ namespace PojejMe.Api.Data.Migrations
                         .HasPrecision(6, 2)
                         .HasColumnType("decimal(6,2)");
 
+                    b.Property<decimal?>("Cena")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("CenaEnota")
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
                     b.Property<decimal>("EnergijaKcal")
                         .HasPrecision(6, 2)
                         .HasColumnType("decimal(6,2)");
@@ -702,6 +754,9 @@ namespace PojejMe.Api.Data.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Blokiran")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("Email")
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
@@ -720,11 +775,22 @@ namespace PojejMe.Api.Data.Migrations
                     b.Property<bool>("JeLastnik")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<int>("ObvestilaDniVnaprej")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(3);
+
+                    b.Property<bool>("ObvestilaEPosta")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("PonastavitevHash")
                         .HasColumnType("longtext");
 
                     b.Property<DateTime?>("PonastavitevPoteceOb")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Vloga")
+                        .HasColumnType("int");
 
                     b.Property<int>("ZetonVerzija")
                         .HasColumnType("int");
@@ -742,25 +808,37 @@ namespace PojejMe.Api.Data.Migrations
                         new
                         {
                             Id = 1,
+                            Blokiran = false,
                             GospodinjstvoId = 1,
                             Ime = "Ana",
                             JeLastnik = true,
+                            ObvestilaDniVnaprej = 3,
+                            ObvestilaEPosta = false,
+                            Vloga = 0,
                             ZetonVerzija = 0
                         },
                         new
                         {
                             Id = 2,
+                            Blokiran = false,
                             GospodinjstvoId = 1,
                             Ime = "Bor",
                             JeLastnik = false,
+                            ObvestilaDniVnaprej = 3,
+                            ObvestilaEPosta = false,
+                            Vloga = 0,
                             ZetonVerzija = 0
                         },
                         new
                         {
                             Id = 3,
+                            Blokiran = false,
                             GospodinjstvoId = 2,
                             Ime = "Cene",
                             JeLastnik = true,
+                            ObvestilaDniVnaprej = 3,
+                            ObvestilaEPosta = false,
+                            Vloga = 0,
                             ZetonVerzija = 0
                         });
                 });
@@ -823,6 +901,17 @@ namespace PojejMe.Api.Data.Migrations
                         .HasForeignKey("ZivilaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("PojejMe.Api.Models.Obvestila.Obvestilo", b =>
+                {
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Uporabnik", "Uporabnik")
+                        .WithMany()
+                        .HasForeignKey("UporabnikId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Uporabnik");
                 });
 
             modelBuilder.Entity("PojejMe.Api.Models.Recepti.KorakPriprave", b =>

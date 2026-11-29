@@ -37,6 +37,12 @@ public class ZiviloVnos
     public decimal Sol { get; set; }
 
     public List<int> AlergenIds { get; set; } = [];
+
+    // UZ-1.6 neobvezna ocena cene: Cena velja za 1 enoto CenaEnota (npr. 2,50 za 1 kg)
+    [Range(0, 100000, ErrorMessage = "Cena ne sme biti negativna.")]
+    public decimal? Cena { get; set; }
+
+    public Enota? CenaEnota { get; set; }
 }
 
 // kar API vrne: namesto samih Id-jev tudi imena skupine in alergenov
@@ -53,11 +59,14 @@ public record ZiviloOdgovor(
     decimal NasiceneMascobe,
     decimal Vlaknine,
     decimal Sol,
-    List<string> Alergeni)
+    List<string> Alergeni,
+    decimal? Cena,
+    Enota? CenaEnota)
 {
     public static ZiviloOdgovor Iz(Zivilo z) => new(
         z.Id, z.Ime, z.SkupinaId, z.Skupina.Ime,
         z.EnergijaKcal, z.Beljakovine, z.OgljikoviHidrati, z.Sladkorji,
         z.Mascobe, z.NasiceneMascobe, z.Vlaknine, z.Sol,
-        z.Alergeni.OrderBy(a => a.Id).Select(a => a.Ime).ToList());
+        z.Alergeni.OrderBy(a => a.Id).Select(a => a.Ime).ToList(),
+        z.Cena, z.CenaEnota);
 }
