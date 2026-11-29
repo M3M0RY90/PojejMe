@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using PojejMe.Api.Data;
 using PojejMe.Api.Models.Shramba;
 using PojejMe.Api.Models.Uporabniki;
+using PojejMe.Api.Services;
 
 namespace PojejMe.Api.Controllers.Shramba;
 
@@ -28,6 +29,25 @@ public class ZivilaController(PojejMeDbContext db, IConfiguration config) : Cont
 
         var zivila = await poizvedba.OrderBy(z => z.Ime).ToListAsync();
         return zivila.Select(ZiviloOdgovor.Iz).ToList();
+    }
+
+    // UZ-2.8 Hranilna vrednost živila in opozorilo za alergene iz profila
+    // uporabnik ni obvezen: brez njega vrnemo hranilne vrednosti, alergenov pa ne preverjamo
+    [HttpGet("{id:int}/hranilna-vrednost")]
+    public async Task<ActionResult<HranilnaVrednostZivilaOdgovor>> HranilnaVrednost(
+        int id, [FromHeader(Name = "X-Uporabnik-Id")] int? uporabnikId)
+    {
+        var zivilo = await NaloziZivilo(id);
+        if (zivilo is null) return NotFound();
+
+        var uid = int.TryParse(User.FindFirst("sub")?.Value, out var izZetona) ? izZetona : uporabnikId;
+        var uporabnik = uid is null ? null
+            : await db.Uporabniki.Include(u => u.Alergeni).FirstOrDefaultAsync(u => u.Id == uid);
+        if (uid is not null && uporabnik is null)
+            return Problem(title: "Neznan uporabnik", detail: TrenutniUporabnik.NeznanDetail,
+                statusCode: StatusCodes.Status401Unauthorized);
+
+        return HranilnaVrednostZivila.Izracunaj(zivilo, uporabnik?.Alergeni);
     }
 
     [HttpGet("{id:int}")]
