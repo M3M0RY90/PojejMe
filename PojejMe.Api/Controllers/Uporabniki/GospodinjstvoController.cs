@@ -40,6 +40,8 @@ public class GospodinjstvoController(PojejMeDbContext db) : ControllerBase
         var uporabnik = await NaloziUporabnika();
         if (uporabnik is null) return Unauthorized();
 
+        if (await LastnikBiPustilClane(uporabnik)) return LastnikNeMoreOditi();
+
         var staroId = uporabnik.GospodinjstvoId;
         var novo = new Gospodinjstvo
         {
@@ -50,6 +52,7 @@ public class GospodinjstvoController(PojejMeDbContext db) : ControllerBase
 
         // uporabnika preselimo v novo gospodinjstvo; EF ga ustvari in nastavi tuji ključ v enem shranjevanju
         uporabnik.Gospodinjstvo = novo;
+        uporabnik.JeLastnik = true; // ustanovitelj je lastnik novega gospodinjstva
         await db.SaveChangesAsync();
         await OdstraniPraznoGospodinjstvo(staroId);
 
@@ -57,12 +60,13 @@ public class GospodinjstvoController(PojejMeDbContext db) : ControllerBase
     }
 
     // nova koda za povabilo; prejšnja preneha veljati
-    // (kdo sme ustvariti kodo, bomo omejili z vlogami v UZ-1.4)
+    // UZ-1.4: kodo lahko ustvari samo lastnik, da ima nadzor nad tem, kdo vstopa
     [HttpPost("koda")]
     public async Task<ActionResult<GospodinjstvoOdgovor>> NovaKodaZaPovabilo()
     {
         var uporabnik = await NaloziUporabnika();
         if (uporabnik is null) return Unauthorized();
+        if (!uporabnik.JeLastnik) return SamoLastnik();
 
         var gospodinjstvo = await db.Gospodinjstva.FindAsync(uporabnik.GospodinjstvoId);
         if (gospodinjstvo is null) return Unauthorized();
@@ -101,15 +105,121 @@ public class GospodinjstvoController(PojejMeDbContext db) : ControllerBase
                 title: "Že si član tega gospodinjstva",
                 statusCode: StatusCodes.Status409Conflict);
 
+        if (await LastnikBiPustilClane(uporabnik)) return LastnikNeMoreOditi();
+
         var staroId = uporabnik.GospodinjstvoId;
         uporabnik.GospodinjstvoId = gospodinjstvo.Id;
+        uporabnik.JeLastnik = false; // v tujem gospodinjstvu je navaden član
         await db.SaveChangesAsync();
         await OdstraniPraznoGospodinjstvo(staroId);
 
         return await SestaviOdgovor(gospodinjstvo.Id);
     }
 
+    // ---------- UZ-1.4 člani in vloge ----------
+
+    [HttpGet("clani")]
+    public async Task<ActionResult<List<ClanOdgovor>>> Clani()
+    {
+        var uporabnik = await NaloziUporabnika();
+        if (uporabnik is null) return Unauthorized();
+
+        return await db.Uporabniki
+            .Where(u => u.GospodinjstvoId == uporabnik.GospodinjstvoId)
+            .OrderBy(u => u.Id)
+            .Select(u => new ClanOdgovor(u.Id, u.Ime, u.JeLastnik))
+            .ToListAsync();
+    }
+
+    // lastnik odstrani člana; ta dobi novo osebno gospodinjstvo (vsak uporabnik mora imeti gospodinjstvo),
+    // zato ne vidi več skupne shrambe
+    [HttpDelete("clani/{id:int}")]
+    public async Task<IActionResult> OdstraniClana(int id)
+    {
+        var uporabnik = await NaloziUporabnika();
+        if (uporabnik is null) return Unauthorized();
+        if (!uporabnik.JeLastnik) return SamoLastnik();
+
+        if (id == uporabnik.Id)
+            return Problem(
+                title: "Sebe ne moreš odstraniti",
+                detail: "Prenesi lastništvo na drugega člana ali pokliči POST /api/gospodinjstvo/zapusti.",
+                statusCode: StatusCodes.Status409Conflict);
+
+        // član drugega gospodinjstva za lastnika ne obstaja (404, ne 403, da ne razkrijemo tujih uporabnikov)
+        var clan = await db.Uporabniki.FirstOrDefaultAsync(
+            u => u.Id == id && u.GospodinjstvoId == uporabnik.GospodinjstvoId);
+        if (clan is null)
+            return Problem(title: "Član ne obstaja", statusCode: StatusCodes.Status404NotFound);
+
+        clan.Gospodinjstvo = new Gospodinjstvo { Ime = $"Gospodinjstvo {clan.Ime}" };
+        clan.JeLastnik = true;
+        await db.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    // lastnik preda vlogo drugemu članu in sam postane navaden član
+    [HttpPost("prenos-lastnistva")]
+    public async Task<IActionResult> PrenesiLastnistvo(PrenosVnos vnos)
+    {
+        var uporabnik = await NaloziUporabnika();
+        if (uporabnik is null) return Unauthorized();
+        if (!uporabnik.JeLastnik) return SamoLastnik();
+
+        if (vnos.UporabnikId == uporabnik.Id)
+            return Problem(title: "Si že lastnik", statusCode: StatusCodes.Status409Conflict);
+
+        var novi = await db.Uporabniki.FirstOrDefaultAsync(
+            u => u.Id == vnos.UporabnikId && u.GospodinjstvoId == uporabnik.GospodinjstvoId);
+        if (novi is null)
+            return Problem(
+                title: "Član ne obstaja",
+                detail: "Lastništvo lahko preneseš samo na člana svojega gospodinjstva.",
+                statusCode: StatusCodes.Status404NotFound);
+
+        uporabnik.JeLastnik = false;
+        novi.JeLastnik = true;
+        await db.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    // član (ali lastnik, ki je sam) zapusti gospodinjstvo in dobi novo osebno
+    [HttpPost("zapusti")]
+    public async Task<ActionResult<GospodinjstvoOdgovor>> Zapusti()
+    {
+        var uporabnik = await NaloziUporabnika();
+        if (uporabnik is null) return Unauthorized();
+
+        if (await LastnikBiPustilClane(uporabnik)) return LastnikNeMoreOditi();
+
+        var staroId = uporabnik.GospodinjstvoId;
+        var novo = new Gospodinjstvo { Ime = $"Gospodinjstvo {uporabnik.Ime}" };
+        uporabnik.Gospodinjstvo = novo;
+        uporabnik.JeLastnik = true;
+        await db.SaveChangesAsync();
+        await OdstraniPraznoGospodinjstvo(staroId);
+
+        return Created("/api/gospodinjstvo", await SestaviOdgovor(novo.Id));
+    }
+
     // ---------- pomožne metode ----------
+
+    // lastnik, ki ima v gospodinjstvu še druge člane, ga ne sme zapustiti, dokler ne prenese lastništva
+    private Task<bool> LastnikBiPustilClane(Uporabnik uporabnik) =>
+        uporabnik.JeLastnik
+            ? db.Uporabniki.AnyAsync(u => u.GospodinjstvoId == uporabnik.GospodinjstvoId && u.Id != uporabnik.Id)
+            : Task.FromResult(false);
+
+    private ObjectResult LastnikNeMoreOditi() => Problem(
+        title: "Lastnik ne more zapustiti gospodinjstva",
+        detail: "Najprej prenesi lastništvo z POST /api/gospodinjstvo/prenos-lastnistva.",
+        statusCode: StatusCodes.Status409Conflict);
+
+    private ObjectResult SamoLastnik() => Problem(
+        title: "Dovoljeno samo lastniku gospodinjstva",
+        statusCode: StatusCodes.Status403Forbidden);
 
     private Task<Uporabnik?> NaloziUporabnika()
     {
@@ -153,7 +263,7 @@ public class GospodinjstvoController(PojejMeDbContext db) : ControllerBase
         return new GospodinjstvoOdgovor(
             g.Id,
             g.Ime,
-            g.Clani.OrderBy(c => c.Id).Select(c => new ClanOdgovor(c.Id, c.Ime)).ToList(),
+            g.Clani.OrderBy(c => c.Id).Select(c => new ClanOdgovor(c.Id, c.Ime, c.JeLastnik)).ToList(),
             veljavna ? g.Koda : null,
             veljavna ? g.KodaPoteceOb : null);
     }

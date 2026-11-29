@@ -717,6 +717,9 @@ namespace PojejMe.Api.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
+                    b.Property<bool>("JeLastnik")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("PonastavitevHash")
                         .HasColumnType("longtext");
 
@@ -741,6 +744,7 @@ namespace PojejMe.Api.Data.Migrations
                             Id = 1,
                             GospodinjstvoId = 1,
                             Ime = "Ana",
+                            JeLastnik = true,
                             ZetonVerzija = 0
                         },
                         new
@@ -748,6 +752,7 @@ namespace PojejMe.Api.Data.Migrations
                             Id = 2,
                             GospodinjstvoId = 1,
                             Ime = "Bor",
+                            JeLastnik = false,
                             ZetonVerzija = 0
                         },
                         new
@@ -755,6 +760,7 @@ namespace PojejMe.Api.Data.Migrations
                             Id = 3,
                             GospodinjstvoId = 2,
                             Ime = "Cene",
+                            JeLastnik = true,
                             ZetonVerzija = 0
                         });
                 });
