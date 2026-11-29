@@ -70,3 +70,13 @@ public record ZiviloOdgovor(
         z.Alergeni.OrderBy(a => a.Id).Select(a => a.Ime).ToList(),
         z.Cena, z.CenaEnota);
 }
+
+// UZ-2.8 hranilna vrednost na 100 g
+public record HranilaZivila(
+    decimal EnergijaKcal, decimal Beljakovine, decimal OgljikoviHidrati, decimal Sladkorji,
+    decimal Mascobe, decimal NasiceneMascobe, decimal Vlaknine, decimal Sol);
+
+// Hranila je null, ko ni podatkov; AlergeniIzProfila so alergeni živila, ki jih ima uporabnik v profilu
+public record HranilnaVrednostZivilaOdgovor(
+    int ZiviloId, string Zivilo, string Skupina, HranilaZivila? Hranila,
+    List<string> Alergeni, List<string> AlergeniIzProfila, string? Opozorilo, string? Sporocilo);
