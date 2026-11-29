@@ -83,3 +83,12 @@ public record PostavkaZaDopolnitev(int Id, string Ime, string Sporocilo);
 
 public record PrenosVShramboOdgovor(
     List<ZalogaOdgovor> Preneseno, List<PostavkaZaDopolnitev> PotrebnaDopolnitev, string Sporocilo);
+
+// UZ-2.3 ocena nakupovalnega seznama
+// Problematicna: pogosto zavrženo ali že v shrambi; PredlaganaKolicina: koliko je še treba kupiti (null = ni predloga)
+public record OcenaPostavke(
+    int Id, int? ZiviloId, string Izdelek, decimal Kolicina, Enota Enota,
+    int Zavrzeno30Dni, decimal? VShrambi, decimal? PredlaganaKolicina, bool Problematicna, List<string> Opozorila);
+
+// Tocke in Opis sta null, kadar se ocena ne izračuna (prazen seznam, ni zgodovine zavržkov)
+public record OcenaSeznamaOdgovor(int? Tocke, string? Opis, string Sporocilo, List<OcenaPostavke> Postavke);
