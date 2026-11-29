@@ -224,6 +224,8 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
             e.Property(p => p.Enota).HasConversion<string>().HasMaxLength(10);
             e.HasOne<Gospodinjstvo>().WithMany().HasForeignKey(p => p.GospodinjstvoId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(p => p.Zivilo).WithMany().HasForeignKey(p => p.ZiviloId).OnDelete(DeleteBehavior.Restrict);
+            // UZ-2.10: izdelek, ki ga ni v bazi živil (prosto besedilo)
+            e.Property(p => p.Ime).HasMaxLength(100);
         });
 
         // --- Sklop 3: UZ-3.7 Skuhal sem ---

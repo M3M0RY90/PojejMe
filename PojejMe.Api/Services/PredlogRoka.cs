@@ -27,4 +27,10 @@ public static class PredlogRoka
     // predlagan datum: danes (po slovenskem času) + število dni
     public static DateOnly? Datum(int skupinaId, Lokacija lokacija, DateOnly danes) =>
         DniZa(skupinaId, lokacija) is int d ? danes.AddDays(d) : null;
+
+    // UZ-2.10: kam gre živilo, če lokacija ni podana (hitro pokvarljivo v hladilnik, ostalo v shrambo)
+    private static readonly HashSet<int> VHladilnik = [5, 6, 7, 8]; // mleko, meso, ribe, jajca
+
+    public static Lokacija PrivzetaLokacija(int skupinaId) =>
+        VHladilnik.Contains(skupinaId) ? Lokacija.Hladilnik : Lokacija.Shramba;
 }
