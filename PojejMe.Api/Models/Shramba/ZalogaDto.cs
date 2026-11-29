@@ -81,3 +81,7 @@ public record DogodekOdgovor(
 
 // Zaloga je null, ko je bila porabljena ali zavržena v celoti in je iz shrambe izginila
 public record PorabaOdgovor(DogodekOdgovor Dogodek, ZalogaOdgovor? Zaloga, string Sporocilo);
+
+// UZ-2.4 predlog roka: Rok je null, ko za skupino in lokacijo ni pravila
+public record PredlogRokaOdgovor(
+    int ZiviloId, string Zivilo, string Skupina, Lokacija Lokacija, int? Dni, DateOnly? Rok, string Sporocilo);
