@@ -61,9 +61,9 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
             e.HasMany(u => u.PrehranskeOmejitve).WithMany().UsingEntity(j => j.ToTable("UporabnikOmejitev"));
 
             e.HasData(
-                new Uporabnik { Id = 1, Ime = "Ana", GospodinjstvoId = 1 },
+                new Uporabnik { Id = 1, Ime = "Ana", GospodinjstvoId = 1, JeLastnik = true },
                 new Uporabnik { Id = 2, Ime = "Bor", GospodinjstvoId = 1 },
-                new Uporabnik { Id = 3, Ime = "Cene", GospodinjstvoId = 2 });
+                new Uporabnik { Id = 3, Ime = "Cene", GospodinjstvoId = 2, JeLastnik = true });
         });
 
         // UZ-1.2: šifrant prehranskih omejitev

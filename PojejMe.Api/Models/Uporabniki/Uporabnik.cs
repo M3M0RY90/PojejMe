@@ -25,6 +25,10 @@ public class Uporabnik
     public List<PrehranskaOmejitev> PrehranskeOmejitve { get; set; } = [];
     public List<Alergen> Alergeni { get; set; } = [];
 
+    // UZ-1.4 vloge: lastnik gospodinjstva upravlja člane in kodo za povabilo, ostali so člani
+    // v gospodinjstvu je vedno natanko en lastnik (pravilo držijo kontrolerji, ne baza)
+    public bool JeLastnik { get; set; }
+
     public int GospodinjstvoId { get; set; }
     public Gospodinjstvo Gospodinjstvo { get; set; } = null!;
 }

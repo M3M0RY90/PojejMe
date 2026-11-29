@@ -37,6 +37,7 @@ public class AuthController(
         {
             Ime = ime,
             Email = email,
+            JeLastnik = true, // v svojem osebnem gospodinjstvu je lastnik
             Gospodinjstvo = new Gospodinjstvo { Ime = $"Gospodinjstvo {ime}" }
         };
         uporabnik.GesloHash = Hasher.HashPassword(uporabnik, vnos.Geslo);
