@@ -38,6 +38,7 @@ public class AuthController(
             Ime = ime,
             Email = email,
             JeLastnik = true, // v svojem osebnem gospodinjstvu je lastnik
+            Vloga = JeAdminEmail(email) ? SistemskaVloga.Administrator : SistemskaVloga.Uporabnik,
             Gospodinjstvo = new Gospodinjstvo { Ime = $"Gospodinjstvo {ime}" }
         };
         uporabnik.GesloHash = Hasher.HashPassword(uporabnik, vnos.Geslo);
@@ -69,6 +70,20 @@ public class AuthController(
             return Problem(
                 title: "Napačna e-pošta ali geslo",
                 statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        // blokiran račun se ne more prijaviti (geslo smo že preverili, zato razlog ne razkrije tujih računov)
+        if (uporabnik.Blokiran)
+            return Problem(
+                title: "Račun je blokiran",
+                detail: "Za več informacij se obrni na administratorja.",
+                statusCode: StatusCodes.Status403Forbidden);
+
+        // prvi administrator: račun z e-pošto iz nastavitve Admin:Email
+        if (JeAdminEmail(email) && uporabnik.Vloga != SistemskaVloga.Administrator)
+        {
+            uporabnik.Vloga = SistemskaVloga.Administrator;
+            await db.SaveChangesAsync();
         }
 
         var (zeton, veljavenDo) = zetoni.Ustvari(uporabnik);
@@ -153,6 +168,13 @@ public class AuthController(
 
     // e-pošto vedno primerjamo v malih črkah
     private static string Normaliziraj(string email) => email.Trim().ToLowerInvariant();
+
+    // UZ-1.10: e-pošta prvega administratorja je v nastavitvi Admin:Email (lokalno appsettings, na Azuru Admin__Email)
+    private bool JeAdminEmail(string email)
+    {
+        var admin = config["Admin:Email"];
+        return !string.IsNullOrWhiteSpace(admin) && Normaliziraj(admin) == email;
+    }
 
     private static string ZgostiZeton(string zeton) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(zeton)));

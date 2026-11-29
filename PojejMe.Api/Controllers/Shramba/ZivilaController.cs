@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PojejMe.Api.Data;
 using PojejMe.Api.Models.Shramba;
+using PojejMe.Api.Models.Uporabniki;
 
 namespace PojejMe.Api.Controllers.Shramba;
 
@@ -50,7 +51,7 @@ public class ZivilaController(PojejMeDbContext db, IConfiguration config) : Cont
     public async Task<ActionResult<ZiviloOdgovor>> Dodaj(
         ZiviloVnos vnos, [FromHeader(Name = "X-Admin-Kljuc")] string? adminKljuc)
     {
-        if (!JeAdministrator(adminKljuc)) return Zavrnjeno();
+        if (!await SmeUrejati(adminKljuc)) return Zavrnjeno();
 
         var zivilo = new Zivilo();
         var napaka = await Prepisi(vnos, zivilo);
@@ -67,7 +68,7 @@ public class ZivilaController(PojejMeDbContext db, IConfiguration config) : Cont
     public async Task<ActionResult<ZiviloOdgovor>> Uredi(
         int id, ZiviloVnos vnos, [FromHeader(Name = "X-Admin-Kljuc")] string? adminKljuc)
     {
-        if (!JeAdministrator(adminKljuc)) return Zavrnjeno();
+        if (!await SmeUrejati(adminKljuc)) return Zavrnjeno();
 
         var zivilo = await NaloziZivilo(id);
         if (zivilo is null) return NotFound();
@@ -82,7 +83,7 @@ public class ZivilaController(PojejMeDbContext db, IConfiguration config) : Cont
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Izbrisi(int id, [FromHeader(Name = "X-Admin-Kljuc")] string? adminKljuc)
     {
-        if (!JeAdministrator(adminKljuc)) return Zavrnjeno();
+        if (!await SmeUrejati(adminKljuc)) return Zavrnjeno();
 
         var zivilo = await db.Zivila.FindAsync(id);
         if (zivilo is null) return NotFound();
@@ -129,6 +130,9 @@ public class ZivilaController(PojejMeDbContext db, IConfiguration config) : Cont
         if (skupina is null)
             return ValidationProblem(Napaka(nameof(vnos.SkupinaId), "Skupina ne obstaja."));
 
+        if (vnos.Cena is not null && vnos.CenaEnota is null)
+            return ValidationProblem(Napaka(nameof(vnos.CenaEnota), "Ob ceni izberi še enoto, za katero velja."));
+
         var ids = vnos.AlergenIds.Distinct().ToList();
         var alergeni = await db.Alergeni.Where(a => ids.Contains(a.Id)).ToListAsync();
         if (alergeni.Count != ids.Count)
@@ -144,6 +148,8 @@ public class ZivilaController(PojejMeDbContext db, IConfiguration config) : Cont
         zivilo.NasiceneMascobe = vnos.NasiceneMascobe;
         zivilo.Vlaknine = vnos.Vlaknine;
         zivilo.Sol = vnos.Sol;
+        zivilo.Cena = vnos.Cena;
+        zivilo.CenaEnota = vnos.Cena is null ? null : vnos.CenaEnota;
         zivilo.Alergeni.Clear();
         zivilo.Alergeni.AddRange(alergeni);
         return null;
@@ -152,8 +158,17 @@ public class ZivilaController(PojejMeDbContext db, IConfiguration config) : Cont
     private static ValidationProblemDetails Napaka(string polje, string sporocilo) =>
         new(new Dictionary<string, string[]> { [polje] = [sporocilo] });
 
-    // začasna rešitev, dokler sklop 1 ne doda prijave in vlog:
-    // administrator je tisti, ki pozna ključ iz nastavitve Admin:Kljuc (na Azuru skrivnost ADMIN_KLJUC)
+    // UZ-1.10: urejati sme prijavljen administrator (vloga v bazi, račun ni blokiran);
+    // ključ X-Admin-Kljuc ostaja kot rezerva za skripte in funkcionalne teste (na Azuru skrivnost ADMIN_KLJUC)
+    private async Task<bool> SmeUrejati(string? kljuc)
+    {
+        if (JeAdministrator(kljuc)) return true;
+
+        if (!int.TryParse(User.FindFirst("sub")?.Value, out var id)) return false;
+        return await db.Uporabniki.AnyAsync(u =>
+            u.Id == id && u.Vloga == SistemskaVloga.Administrator && !u.Blokiran);
+    }
+
     private bool JeAdministrator(string? kljuc)
     {
         var pravi = config["Admin:Kljuc"];
@@ -165,7 +180,7 @@ public class ZivilaController(PojejMeDbContext db, IConfiguration config) : Cont
 
     private ObjectResult Zavrnjeno() => Problem(
         title: "Dostop zavrnjen",
-        detail: "Urejanje baze živil je dovoljeno samo administratorju.",
+        detail: "Urejanje baze živil je dovoljeno samo administratorju (prijavljen račun z vlogo Administrator).",
         statusCode: StatusCodes.Status403Forbidden);
 }
 

@@ -25,6 +25,14 @@ public class Uporabnik
     public List<PrehranskaOmejitev> PrehranskeOmejitve { get; set; } = [];
     public List<Alergen> Alergeni { get; set; } = [];
 
+    // UZ-1.10 sistemska vloga in blokada računa (blokiran uporabnik se ne more prijaviti, njegovi žetoni ne veljajo)
+    public SistemskaVloga Vloga { get; set; }
+    public bool Blokiran { get; set; }
+
+    // UZ-1.9 obvestila o izteku roka: koliko dni vnaprej opozoriti in ali poslati še e-pošto
+    public int ObvestilaDniVnaprej { get; set; } = 3;
+    public bool ObvestilaEPosta { get; set; }
+
     // UZ-1.4 vloge: lastnik gospodinjstva upravlja člane in kodo za povabilo, ostali so člani
     // v gospodinjstvu je vedno natanko en lastnik (pravilo držijo kontrolerji, ne baza)
     public bool JeLastnik { get; set; }
