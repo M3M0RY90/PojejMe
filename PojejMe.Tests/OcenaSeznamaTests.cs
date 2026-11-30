@@ -19,7 +19,7 @@ public class OcenaSeznamaTests
         new() { ZiviloId = z.Id, Vrsta = VrstaDogodka.Zavrzeno, Cas = new DateTime(2026, 11, 30, 10, 0, 0).AddDays(-dniNazaj) };
 
     [TestMethod]
-    public void DvaZavrzkaV30Dneh_Opozorilo()
+    public void Test_Izracunaj_DvaZavrzkaV30Dneh_Opozorilo()
     {
         var o = OcenaSeznama.Izracunaj([Postavka(1, Mleko, 1, Enota.l)], [],
             [Zavrzek(Mleko, 3), Zavrzek(Mleko, 20)], Danes);
@@ -30,7 +30,7 @@ public class OcenaSeznamaTests
     }
 
     [TestMethod]
-    public void ZavrzekStarejsiOd30Dni_SeNeSteje()
+    public void Test_Izracunaj_ZavrzekStarejsiOd30Dni_SeNeSteje()
     {
         var o = OcenaSeznama.Izracunaj([Postavka(1, Mleko, 1, Enota.l)], [],
             [Zavrzek(Mleko, 3), Zavrzek(Mleko, 45)], Danes);
@@ -40,7 +40,7 @@ public class OcenaSeznamaTests
     }
 
     [TestMethod]
-    public void ZeVShrambi_PredlagaManjsoKolicino_ZPretvorboEnot()
+    public void Test_Izracunaj_ZeVShrambi_PredlagaManjsoKolicino_ZPretvorboEnot()
     {
         // na seznamu 1 l, v shrambi 400 ml -> kupiti 0,6 l
         var zaloga = new ZalogaShrambe { ZiviloId = Mleko.Id, Kolicina = 400, Enota = Enota.ml };
@@ -51,7 +51,7 @@ public class OcenaSeznamaTests
     }
 
     [TestMethod]
-    public void BrezProblematicnih_DobraOcena()
+    public void Test_Izracunaj_BrezProblematicnih_DobraOcena()
     {
         var o = OcenaSeznama.Izracunaj([Postavka(1, Kruh, 1, Enota.kos)], [], [Zavrzek(Mleko, 1)], Danes);
 
@@ -60,7 +60,7 @@ public class OcenaSeznamaTests
     }
 
     [TestMethod]
-    public void BrezZgodovineZavrzkov_OcenaNiNaVoljo()
+    public void Test_Izracunaj_BrezZgodovineZavrzkov_OcenaNiNaVoljo()
     {
         var o = OcenaSeznama.Izracunaj([Postavka(1, Kruh, 1, Enota.kos)], [], [], Danes);
 
@@ -69,7 +69,7 @@ public class OcenaSeznamaTests
     }
 
     [TestMethod]
-    public void PrazenSeznam_OcenaSeNeIzracuna()
+    public void Test_Izracunaj_PrazenSeznam_OcenaSeNeIzracuna()
     {
         var o = OcenaSeznama.Izracunaj([], [], [Zavrzek(Mleko, 1)], Danes);
 

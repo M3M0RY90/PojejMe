@@ -19,7 +19,7 @@ public class HranilnaVrednostZivilaTests
     };
 
     [TestMethod]
-    public void AlergenIzProfila_Opozorilo()
+    public void Test_Izracunaj_AlergenIzProfila_Opozorilo()
     {
         var r = HranilnaVrednostZivila.Izracunaj(Kruh(), [Gluten, Oreski]);
 
@@ -28,7 +28,7 @@ public class HranilnaVrednostZivilaTests
     }
 
     [TestMethod]
-    public void ZiviloBrezAlergenovIzProfila_BrezOpozorila()
+    public void Test_Izracunaj_ZiviloBrezAlergenovIzProfila_BrezOpozorila()
     {
         var r = HranilnaVrednostZivila.Izracunaj(Kruh(), [Mleko]);
 
@@ -37,7 +37,7 @@ public class HranilnaVrednostZivilaTests
     }
 
     [TestMethod]
-    public void ProfilBrezAlergenov_BrezOpozorila()
+    public void Test_Izracunaj_ProfilBrezAlergenov_BrezOpozorila()
     {
         var r = HranilnaVrednostZivila.Izracunaj(Kruh(), []);
 
@@ -46,7 +46,7 @@ public class HranilnaVrednostZivilaTests
     }
 
     [TestMethod]
-    public void VseVrednostiNic_NiPodatkov()
+    public void Test_Izracunaj_VseVrednostiNic_NiPodatkov()
     {
         var sol = new Zivilo { Id = 2, Ime = "Sol", Skupina = new SkupinaZivil { Ime = "Začimbe" } };
         var r = HranilnaVrednostZivila.Izracunaj(sol, []);
@@ -56,7 +56,7 @@ public class HranilnaVrednostZivilaTests
     }
 
     [TestMethod]
-    public void BrezUporabnika_AlergenovNePreverja()
+    public void Test_Izracunaj_BrezUporabnika_AlergenovNePreverja()
     {
         var r = HranilnaVrednostZivila.Izracunaj(Kruh(), null);
 
