@@ -8,7 +8,7 @@ public static class Svezost
     // koliko dni pred rokom je živilo že »kmalu poteče« (danes in naslednji 3 dnevi)
     public const int MejaKmaluPotece = 3;
 
-    private static readonly TimeZoneInfo Slovenija = NajdiCasovniPas();
+    private static readonly TimeZoneInfo Slovenija = NajdiCasovniPas("Europe/Ljubljana");
 
     // današnji datum po slovenskem času; strežnik na Azuru teče v UTC, zato bi bil med polnočjo
     // in 1h (2h poleti) sicer še včerajšnji dan
@@ -38,9 +38,10 @@ public static class Svezost
         _ => null
     };
 
-    private static TimeZoneInfo NajdiCasovniPas()
+    // če strežnik časovnega pasu ne pozna (npr. slika brez podatkov o pasovih), uporabimo UTC
+    public static TimeZoneInfo NajdiCasovniPas(string id)
     {
-        try { return TimeZoneInfo.FindSystemTimeZoneById("Europe/Ljubljana"); }
+        try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
         catch (TimeZoneNotFoundException) { return TimeZoneInfo.Utc; }
     }
 }
