@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PojejMe.Api.Data;
+using PojejMe.Api.Models.Nacrtovanje;
 using PojejMe.Api.Models.Recepti;
 
 namespace PojejMe.Api.Controllers.Recepti;
@@ -35,6 +36,30 @@ public class PriljubljeniController(PojejMeDbContext db) : ControllerBase
 
         var recepti = priljubljeni.Select(p => p.Recept);
         return recepti.Select(ReceptOdgovor.Iz).ToList();
+    }
+
+    // GET api/priljubljeni/gospodinjstvo -> UZ-4.9 priljubljeni recepti vseh članov gospodinjstva,
+    // najprej tisti, ki jih ima rad največ članov (dobra izhodišča za tedenski jedilnik, UZ-4.1)
+    [HttpGet("gospodinjstvo")]
+    public async Task<ActionResult<List<PriljubljenVGospodinjstvu>>> Gospodinjstvo()
+    {
+        var uporabnikId = TrenutniUporabnikId();
+        var gospodinjstvoId = await db.Uporabniki.Where(u => u.Id == uporabnikId)
+            .Select(u => u.GospodinjstvoId).FirstAsync();
+
+        // tujih zasebnih receptov ne pokažemo, recepte članov gospodinjstva pa (skupen jedilnik)
+        var zapisi = await db.PriljubljeniRecepti.AsNoTracking()
+            .Where(p => p.Uporabnik.GospodinjstvoId == gospodinjstvoId
+                        && (p.Recept.Javen || p.Recept.Avtor.GospodinjstvoId == gospodinjstvoId))
+            .Select(p => new { p.ReceptId, p.Recept.Ime, p.Recept.CasPripraveMin, Clan = p.Uporabnik.Ime })
+            .ToListAsync();
+
+        return zapisi
+            .GroupBy(z => new { z.ReceptId, z.Ime, z.CasPripraveMin })
+            .Select(g => new PriljubljenVGospodinjstvu(g.Key.ReceptId, g.Key.Ime, g.Count(),
+                g.Select(z => z.Clan).OrderBy(i => i).ToList(), g.Key.CasPripraveMin))
+            .OrderByDescending(p => p.SteviloClanov).ThenBy(p => p.Recept)
+            .ToList();
     }
 
     // POST api/priljubljeni/5 -> doda recept med priljubljene; če je že tam, ga ne doda še enkrat (200)

@@ -20,6 +20,13 @@ public class ZalogaVnos
     public Lokacija? Lokacija { get; set; }
 
     public DateOnly? RokUporabnosti { get; set; }
+
+    // UZ-4.3: osebno živilo (ga porabi samo tisti, ki ga je dodal); privzeto je živilo skupno
+    public bool Osebno { get; set; }
+
+    // UZ-4.4: neobvezna nakupna cena (EUR za celotno količino) -> samodejno se zabeleži med stroške
+    [Range(0.01, 100000, ErrorMessage = "Cena mora biti večja od 0.")]
+    public decimal? Cena { get; set; }
 }
 
 public record ZalogaOdgovor(
@@ -36,7 +43,9 @@ public record ZalogaOdgovor(
     string? Barva,
     string Dodal,
     DateTime DodanoOb,
-    string? Opozorilo)
+    string? Opozorilo,
+    bool Osebno,        // UZ-4.3
+    string? Lastnik)    // UZ-4.3: ime lastnika osebnega živila
 {
     public static ZalogaOdgovor Iz(ZalogaShrambe z, string? opozorilo = null)
     {
@@ -47,7 +56,7 @@ public record ZalogaOdgovor(
         return new(
             z.Id, z.ZiviloId, z.Zivilo.Ime, z.Zivilo.Skupina.Ime, z.Kolicina, z.Enota, z.Lokacija,
             z.RokUporabnosti, Svezost.DniDoRoka(z.RokUporabnosti, danes), oznaka, Svezost.Barva(oznaka),
-            z.Dodal.Ime, z.DodanoOb, opozorilo);
+            z.Dodal.Ime, z.DodanoOb, opozorilo, z.LastnikId is not null, z.Lastnik?.Ime);
     }
 }
 

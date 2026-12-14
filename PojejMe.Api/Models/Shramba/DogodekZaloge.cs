@@ -2,7 +2,8 @@ using PojejMe.Api.Models.Uporabniki;
 
 namespace PojejMe.Api.Models.Shramba;
 
-public enum VrstaDogodka { Porabljeno, Zavrzeno }
+// Podarjeno (UZ-4.8): višek, ki ga je prevzelo drugo gospodinjstvo; ne šteje kot zavržek
+public enum VrstaDogodka { Porabljeno, Zavrzeno, Podarjeno }
 
 // UZ-2.7: zapis, da je bil del zaloge porabljen ali zavržen (podatki za statistiko zavržkov)
 // zapis v shrambi po porabi izgine, dogodek pa ostane: živilo je povezano z bazo živil, enoto hranimo pri dogodku

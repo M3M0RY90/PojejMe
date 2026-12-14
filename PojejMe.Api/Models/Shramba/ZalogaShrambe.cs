@@ -27,4 +27,9 @@ public class ZalogaShrambe
     public int DodalId { get; set; }
     public Uporabnik Dodal { get; set; } = null!;
     public DateTime DodanoOb { get; set; }
+
+    // UZ-4.3 osebna živila: null = skupno živilo gospodinjstva, sicer je živilo osebno in ga porabi samo lastnik
+    // lastnik ga lahko kadar koli sprosti (LastnikId = null) in s tem ponudi vsem članom
+    public int? LastnikId { get; set; }
+    public Uporabnik? Lastnik { get; set; }
 }

@@ -53,6 +53,7 @@ public class GospodinjstvoController(PojejMeDbContext db) : ControllerBase
         // uporabnika preselimo v novo gospodinjstvo; EF ga ustvari in nastavi tuji ključ v enem shranjevanju
         uporabnik.Gospodinjstvo = novo;
         uporabnik.JeLastnik = true; // ustanovitelj je lastnik novega gospodinjstva
+        await SprostiOsebnaZivila(uporabnik.Id, staroId);
         await db.SaveChangesAsync();
         await OdstraniPraznoGospodinjstvo(staroId);
 
@@ -110,6 +111,7 @@ public class GospodinjstvoController(PojejMeDbContext db) : ControllerBase
         var staroId = uporabnik.GospodinjstvoId;
         uporabnik.GospodinjstvoId = gospodinjstvo.Id;
         uporabnik.JeLastnik = false; // v tujem gospodinjstvu je navaden član
+        await SprostiOsebnaZivila(uporabnik.Id, staroId);
         await db.SaveChangesAsync();
         await OdstraniPraznoGospodinjstvo(staroId);
 
@@ -238,6 +240,16 @@ public class GospodinjstvoController(PojejMeDbContext db) : ControllerBase
 
             if (!await db.Gospodinjstva.AnyAsync(g => g.Koda == koda)) return koda;
         }
+    }
+
+    // UZ-4.3: osebna živila, ki jih uporabnik pusti v starem gospodinjstvu, postanejo skupna,
+    // sicer jih nihče več ne bi mogel porabiti
+    private async Task SprostiOsebnaZivila(int uporabnikId, int gospodinjstvoId)
+    {
+        var osebna = await db.ZalogeShrambe
+            .Where(z => z.GospodinjstvoId == gospodinjstvoId && z.LastnikId == uporabnikId)
+            .ToListAsync();
+        foreach (var z in osebna) z.LastnikId = null;
     }
 
     // staro gospodinjstvo izbrišemo samo, če je prazno in v njem ni nobene zaloge; sicer bi izgubili podatke
