@@ -14,7 +14,7 @@ public static class ResiHrano
 
         // za vsako živilo vzamemo najbližji rok med vsemi njegovimi zalogami
         var kriticna = zaloge
-            .Where(z => z.RokUporabnosti is not null && z.RokUporabnosti >= danes && z.RokUporabnosti <= meja)
+            .Where(z => z.RokUporabnosti is DateOnly rok && rok >= danes && rok <= meja)
             .GroupBy(z => z.ZiviloId)
             .Select(g =>
             {
