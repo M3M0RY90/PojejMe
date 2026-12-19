@@ -21,7 +21,7 @@ public class ShrambaInReceptiTests
     // ---------- UZ-3.4 Recepti iz shrambe ----------
 
     [TestMethod]
-    public void ReceptiIzShrambe_OdstotekInRazvrscanje()
+    public void Test_ReceptiIzShrambe_OdstotekInRazvrscanje()
     {
         var zaloge = new List<ZalogaShrambe>
         {
@@ -45,7 +45,7 @@ public class ShrambaInReceptiTests
     }
 
     [TestMethod]
-    public void ReceptiIzShrambe_BrezSestavinIzShrambe_NiPredlagan()
+    public void Test_ReceptiIzShrambe_BrezSestavinIzShrambe_NiPredlagan()
     {
         var zaloge = new List<ZalogaShrambe> { NovaZaloga(1, Moka, 1, Enota.kg) };
         var recept = NovRecept(1, "Kvasni napitek", 1, (Kvas, 10, Enota.g));
@@ -57,7 +57,7 @@ public class ShrambaInReceptiTests
     // ---------- UZ-3.5 Reši hrano ----------
 
     [TestMethod]
-    public void ResiHrano_SamoZivilaSKratkimRokom()
+    public void Test_ResiHrano_SamoZivilaSKratkimRokom()
     {
         var zaloge = new List<ZalogaShrambe>
         {
@@ -79,7 +79,7 @@ public class ShrambaInReceptiTests
     }
 
     [TestMethod]
-    public void ResiHrano_RazvrscanjePoNajblizjemRoku()
+    public void Test_ResiHrano_RazvrscanjePoNajblizjemRoku()
     {
         var zaloge = new List<ZalogaShrambe>
         {
@@ -97,7 +97,7 @@ public class ShrambaInReceptiTests
     // ---------- UZ-3.7 Skuhal sem ----------
 
     [TestMethod]
-    public void SkuhaniRecept_NajprejPorabiZalogoZNajblizjimRokom()
+    public void Test_SkuhaniRecept_NajprejPorabiZalogoZNajblizjimRokom()
     {
         var velika = NovaZaloga(1, Moka, 1, Enota.kg, Danes.AddDays(30));
         var mala = NovaZaloga(2, Moka, 200, Enota.g, Danes.AddDays(2));
@@ -115,7 +115,7 @@ public class ShrambaInReceptiTests
     }
 
     [TestMethod]
-    public void SkuhaniRecept_ManjPorcij_SorazmernoManj()
+    public void Test_SkuhaniRecept_ManjPorcij_SorazmernoManj()
     {
         var zaloga = NovaZaloga(1, Moka, 1, Enota.kg);
         var recept = NovRecept(1, "Palačinke", 2, (Moka, 300, Enota.g));
@@ -126,7 +126,7 @@ public class ShrambaInReceptiTests
     }
 
     [TestMethod]
-    public void SkuhaniRecept_ManjkajocaSestavina()
+    public void Test_SkuhaniRecept_ManjkajocaSestavina()
     {
         var recept = NovRecept(1, "Kruh", 1, (Moka, 500, Enota.g), (Kvas, 20, Enota.g));
 
@@ -139,7 +139,7 @@ public class ShrambaInReceptiTests
     // ---------- UZ-3.8 Manjkajoče sestavine ----------
 
     [TestMethod]
-    public void ManjkajoceSestavine_KolicinaZaDokup()
+    public void Test_ManjkajoceSestavine_KolicinaZaDokup()
     {
         var zaloge = new List<ZalogaShrambe> { NovaZaloga(1, Mleko, 200, Enota.ml), NovaZaloga(2, Moka, 1, Enota.kg) };
         var recept = NovRecept(1, "Palačinke", 2, (Moka, 250, Enota.g), (Mleko, 500, Enota.ml));
@@ -153,7 +153,7 @@ public class ShrambaInReceptiTests
     }
 
     [TestMethod]
-    public void ManjkajoceSestavine_VseVShrambi_NicNeManjka()
+    public void Test_ManjkajoceSestavine_VseVShrambi_NicNeManjka()
     {
         var recept = NovRecept(1, "Omleta", 1, (Jajce, 3, Enota.kos));
 
