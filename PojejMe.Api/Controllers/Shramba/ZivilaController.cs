@@ -127,6 +127,79 @@ public class ZivilaController(PojejMeDbContext db, IConfiguration config) : Cont
         return NoContent();
     }
 
+    // ---------- UZ-4.6 nadomestki (branje vsem, urejanje samo administratorju) ----------
+
+    // GET api/zivila/5/nadomestki -> s čim lahko živilo nadomestiš
+    [HttpGet("{id:int}/nadomestki")]
+    public async Task<ActionResult<List<NadomestekOdgovor>>> Nadomestki(int id)
+    {
+        if (!await db.Zivila.AnyAsync(z => z.Id == id)) return NotFound();
+
+        var nadomestki = await db.NadomestkiZivil.AsNoTracking()
+            .Include(n => n.Nadomestek).ThenInclude(z => z.Alergeni)
+            .Where(n => n.ZiviloId == id)
+            .OrderBy(n => n.Nadomestek.Ime)
+            .ToListAsync();
+        return nadomestki.Select(NadomestekOdgovor.Iz).ToList();
+    }
+
+    // POST api/zivila/5/nadomestki -> nov par (z Obojestransko še obratni par)
+    [HttpPost("{id:int}/nadomestki")]
+    public async Task<ActionResult<NadomestekOdgovor>> DodajNadomestek(
+        int id, NadomestekVnos vnos, [FromHeader(Name = "X-Admin-Kljuc")] string? adminKljuc)
+    {
+        if (!JeAdministrator(adminKljuc)) return Zavrnjeno();
+        if (!await db.Zivila.AnyAsync(z => z.Id == id)) return NotFound();
+
+        if (vnos.NadomestekId == id)
+            return ValidationProblem(Napaka(nameof(vnos.NadomestekId), "Živilo ne more biti nadomestek samega sebe."));
+        if (!await db.Zivila.AnyAsync(z => z.Id == vnos.NadomestekId))
+            return ValidationProblem(Napaka(nameof(vnos.NadomestekId), "Nadomestek ne obstaja v bazi živil."));
+        if (await db.NadomestkiZivil.AnyAsync(n => n.ZiviloId == id && n.NadomestekId == vnos.NadomestekId))
+            return Conflict(new ProblemDetails
+            {
+                Title = "Nadomestek že obstaja",
+                Detail = "Ta par je že v bazi nadomestkov.",
+                Status = StatusCodes.Status409Conflict
+            });
+
+        var opomba = string.IsNullOrWhiteSpace(vnos.Opomba) ? null : vnos.Opomba.Trim();
+        var par = new NadomestekZivila { ZiviloId = id, NadomestekId = vnos.NadomestekId, Razmerje = vnos.Razmerje, Opomba = opomba };
+        db.NadomestkiZivil.Add(par);
+
+        if (vnos.Obojestransko
+            && !await db.NadomestkiZivil.AnyAsync(n => n.ZiviloId == vnos.NadomestekId && n.NadomestekId == id))
+            db.NadomestkiZivil.Add(new NadomestekZivila
+            {
+                ZiviloId = vnos.NadomestekId,
+                NadomestekId = id,
+                Razmerje = Math.Round(1 / vnos.Razmerje, 2),
+                Opomba = opomba
+            });
+
+        await db.SaveChangesAsync();
+
+        var odgovor = await db.NadomestkiZivil.AsNoTracking()
+            .Include(n => n.Nadomestek).ThenInclude(z => z.Alergeni)
+            .FirstAsync(n => n.Id == par.Id);
+        return CreatedAtAction(nameof(Nadomestki), new { id }, NadomestekOdgovor.Iz(odgovor));
+    }
+
+    // DELETE api/zivila/5/nadomestki/7 -> odstrani par (5 -> 7)
+    [HttpDelete("{id:int}/nadomestki/{nadomestekId:int}")]
+    public async Task<IActionResult> IzbrisiNadomestek(
+        int id, int nadomestekId, [FromHeader(Name = "X-Admin-Kljuc")] string? adminKljuc)
+    {
+        if (!JeAdministrator(adminKljuc)) return Zavrnjeno();
+
+        var par = await db.NadomestkiZivil.FirstOrDefaultAsync(n => n.ZiviloId == id && n.NadomestekId == nadomestekId);
+        if (par is null) return NotFound();
+
+        db.NadomestkiZivil.Remove(par);
+        await db.SaveChangesAsync();
+        return NoContent();
+    }
+
     // ---------- pomožne metode ----------
 
     private Task<Zivilo?> NaloziZivilo(int id) =>
@@ -150,6 +223,8 @@ public class ZivilaController(PojejMeDbContext db, IConfiguration config) : Cont
         if (skupina is null)
             return ValidationProblem(Napaka(nameof(vnos.SkupinaId), "Skupina ne obstaja."));
 
+        if ((vnos.SezonaOd is null) != (vnos.SezonaDo is null))
+            return ValidationProblem(Napaka(nameof(vnos.SezonaOd), "Vpiši začetek in konec sezone ali pusti oboje prazno."));
         if (vnos.Cena is not null && vnos.CenaEnota is null)
             return ValidationProblem(Napaka(nameof(vnos.CenaEnota), "Ob ceni izberi še enoto, za katero velja."));
 
@@ -172,6 +247,10 @@ public class ZivilaController(PojejMeDbContext db, IConfiguration config) : Cont
         zivilo.CenaEnota = vnos.Cena is null ? null : vnos.CenaEnota;
         zivilo.Alergeni.Clear();
         zivilo.Alergeni.AddRange(alergeni);
+        zivilo.CenaNaKg = vnos.CenaNaKg;
+        zivilo.CenaNaKos = vnos.CenaNaKos;
+        zivilo.SezonaOd = vnos.SezonaOd;
+        zivilo.SezonaDo = vnos.SezonaDo;
         return null;
     }
 

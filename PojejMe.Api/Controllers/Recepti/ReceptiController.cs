@@ -146,8 +146,8 @@ public class ReceptiController(PojejMeDbContext db, IWebHostEnvironment okolje) 
         // živila s preteklim rokom uporabnosti ne štejemo kot razpoložljiva
         var danes = DateOnly.FromDateTime(DateTime.UtcNow);
         var zaloge = await db.ZalogeShrambe.AsNoTracking()
-            .Where(z => z.GospodinjstvoId == uporabnik.GospodinjstvoId
-                        && (z.RokUporabnosti == null || z.RokUporabnosti >= danes))
+            .DostopneZa(uporabnik) // UZ-4.3: brez osebnih živil drugih članov
+            .Where(z => z.RokUporabnosti == null || z.RokUporabnosti >= danes)
             .ToListAsync();
 
         var recepti = await ReceptiZVsem().AsNoTracking()
@@ -174,7 +174,8 @@ public class ReceptiController(PojejMeDbContext db, IWebHostEnvironment okolje) 
         var danes = DateOnly.FromDateTime(DateTime.UtcNow);
         var zaloge = await db.ZalogeShrambe.AsNoTracking()
             .Include(z => z.Zivilo)
-            .Where(z => z.GospodinjstvoId == uporabnik.GospodinjstvoId && z.RokUporabnosti != null)
+            .DostopneZa(uporabnik) // UZ-4.3
+            .Where(z => z.RokUporabnosti != null)
             .ToListAsync();
 
         var recepti = await ReceptiZVsem().AsNoTracking()
@@ -262,8 +263,8 @@ public class ReceptiController(PojejMeDbContext db, IWebHostEnvironment okolje) 
         // živil s preteklim rokom ne porabimo (enako kot pri UZ-3.4)
         var danes = DateOnly.FromDateTime(DateTime.UtcNow);
         var zaloge = await db.ZalogeShrambe
-            .Where(z => z.GospodinjstvoId == uporabnik.GospodinjstvoId
-                        && (z.RokUporabnosti == null || z.RokUporabnosti >= danes))
+            .DostopneZa(uporabnik) // UZ-4.3: brez osebnih živil drugih članov
+            .Where(z => z.RokUporabnosti == null || z.RokUporabnosti >= danes)
             .ToListAsync();
 
         var porcije = vnos.SteviloPorcij ?? recept.SteviloPorcij;
@@ -386,8 +387,8 @@ public class ReceptiController(PojejMeDbContext db, IWebHostEnvironment okolje) 
 
         var danes = DateOnly.FromDateTime(DateTime.UtcNow);
         var zaloge = await db.ZalogeShrambe.AsNoTracking()
-            .Where(z => z.GospodinjstvoId == uporabnik.GospodinjstvoId
-                        && (z.RokUporabnosti == null || z.RokUporabnosti >= danes))
+            .DostopneZa(uporabnik) // UZ-4.3: brez osebnih živil drugih članov
+            .Where(z => z.RokUporabnosti == null || z.RokUporabnosti >= danes)
             .ToListAsync();
 
         return (recept, zaloge, uporabnik.GospodinjstvoId, null);

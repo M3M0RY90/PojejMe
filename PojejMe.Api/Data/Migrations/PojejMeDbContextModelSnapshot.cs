@@ -52,6 +52,269 @@ namespace PojejMe.Api.Data.Migrations
                     b.ToTable("ZiviloAlergen", (string)null);
                 });
 
+            modelBuilder.Entity("PojejMe.Api.Models.Nacrtovanje.DezurstvoKuhanja", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("Datum")
+                        .HasColumnType("date");
+
+                    b.Property<int>("DodelilId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DodeljenoOb")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("GospodinjstvoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("KuharId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Obrok")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DodelilId");
+
+                    b.HasIndex("KuharId");
+
+                    b.HasIndex("GospodinjstvoId", "Datum", "Obrok")
+                        .IsUnique();
+
+                    b.ToTable("DezurstvaKuhanja");
+                });
+
+            modelBuilder.Entity("PojejMe.Api.Models.Nacrtovanje.Nakup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Cena")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateOnly>("Datum")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("DodanoOb")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Enota")
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<int>("GospodinjstvoId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Kolicina")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("Opis")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("PlacnikId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Skupen")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int?>("ZiviloId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlacnikId");
+
+                    b.HasIndex("ZiviloId");
+
+                    b.HasIndex("GospodinjstvoId", "Datum");
+
+                    b.ToTable("Nakupi");
+                });
+
+            modelBuilder.Entity("PojejMe.Api.Models.Nacrtovanje.ObrokJedilnika", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("Datum")
+                        .HasColumnType("date");
+
+                    b.Property<int>("DodalId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DodanoOb")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("GospodinjstvoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Obrok")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("Opomba")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("ReceptId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SteviloPorcij")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DodalId");
+
+                    b.HasIndex("ReceptId");
+
+                    b.HasIndex("GospodinjstvoId", "Datum");
+
+                    b.ToTable("ObrokiJedilnika");
+                });
+
+            modelBuilder.Entity("PojejMe.Api.Models.Nacrtovanje.Visek", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Enota")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<int>("GospodinjstvoId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Kolicina")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("KrajPrevzema")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("ObjavilId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ObjavljenoOb")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Opis")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime?>("PrevzetoOb")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("RezerviralId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("RezerviranoOb")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateOnly?>("RokUporabnosti")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Stanje")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("varchar(15)");
+
+                    b.Property<int?>("ZalogaId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ZiviloId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GospodinjstvoId");
+
+                    b.HasIndex("ObjavilId");
+
+                    b.HasIndex("RezerviralId");
+
+                    b.HasIndex("Stanje");
+
+                    b.HasIndex("ZalogaId");
+
+                    b.HasIndex("ZiviloId");
+
+                    b.ToTable("Viski");
+                });
+
+            modelBuilder.Entity("PojejMe.Api.Models.Nacrtovanje.ZamenjavaKuhanja", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DezurstvoId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("OdgovorjenoOb")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("PredlagalId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PrejemnikId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProtiDezurstvoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Sporocilo")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("Stanje")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("varchar(15)");
+
+                    b.Property<DateTime>("UstvarjenoOb")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DezurstvoId");
+
+                    b.HasIndex("PredlagalId");
+
+                    b.HasIndex("PrejemnikId");
+
+                    b.HasIndex("ProtiDezurstvoId");
+
+                    b.ToTable("ZamenjaveKuhanja");
+                });
+
             modelBuilder.Entity("PojejMe.Api.Models.Obvestila.Obvestilo", b =>
                 {
                     b.Property<int>("Id")
@@ -419,6 +682,38 @@ namespace PojejMe.Api.Data.Migrations
                     b.ToTable("DogodkiZaloge");
                 });
 
+            modelBuilder.Entity("PojejMe.Api.Models.Shramba.NadomestekZivila", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("NadomestekId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Opomba")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<decimal>("Razmerje")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<int>("ZiviloId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NadomestekId");
+
+                    b.HasIndex("ZiviloId", "NadomestekId")
+                        .IsUnique();
+
+                    b.ToTable("NadomestkiZivil");
+                });
+
             modelBuilder.Entity("PojejMe.Api.Models.Shramba.PostavkaNakupovalnegaSeznama", b =>
                 {
                     b.Property<int>("Id")
@@ -580,6 +875,9 @@ namespace PojejMe.Api.Data.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<int?>("LastnikId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Lokacija")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -596,6 +894,8 @@ namespace PojejMe.Api.Data.Migrations
                     b.HasIndex("DodalId");
 
                     b.HasIndex("GospodinjstvoId");
+
+                    b.HasIndex("LastnikId");
 
                     b.HasIndex("ZiviloId");
 
@@ -622,6 +922,14 @@ namespace PojejMe.Api.Data.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("varchar(10)");
 
+                    b.Property<decimal?>("CenaNaKg")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<decimal?>("CenaNaKos")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
                     b.Property<decimal>("EnergijaKcal")
                         .HasPrecision(6, 2)
                         .HasColumnType("decimal(6,2)");
@@ -642,6 +950,12 @@ namespace PojejMe.Api.Data.Migrations
                     b.Property<decimal>("OgljikoviHidrati")
                         .HasPrecision(6, 2)
                         .HasColumnType("decimal(6,2)");
+
+                    b.Property<int?>("SezonaDo")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SezonaOd")
+                        .HasColumnType("int");
 
                     b.Property<int>("SkupinaId")
                         .HasColumnType("int");
@@ -910,6 +1224,161 @@ namespace PojejMe.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PojejMe.Api.Models.Nacrtovanje.DezurstvoKuhanja", b =>
+                {
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Uporabnik", "Dodelil")
+                        .WithMany()
+                        .HasForeignKey("DodelilId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Gospodinjstvo", "Gospodinjstvo")
+                        .WithMany()
+                        .HasForeignKey("GospodinjstvoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Uporabnik", "Kuhar")
+                        .WithMany()
+                        .HasForeignKey("KuharId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Dodelil");
+
+                    b.Navigation("Gospodinjstvo");
+
+                    b.Navigation("Kuhar");
+                });
+
+            modelBuilder.Entity("PojejMe.Api.Models.Nacrtovanje.Nakup", b =>
+                {
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Gospodinjstvo", "Gospodinjstvo")
+                        .WithMany()
+                        .HasForeignKey("GospodinjstvoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Uporabnik", "Placnik")
+                        .WithMany()
+                        .HasForeignKey("PlacnikId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Shramba.Zivilo", "Zivilo")
+                        .WithMany()
+                        .HasForeignKey("ZiviloId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Gospodinjstvo");
+
+                    b.Navigation("Placnik");
+
+                    b.Navigation("Zivilo");
+                });
+
+            modelBuilder.Entity("PojejMe.Api.Models.Nacrtovanje.ObrokJedilnika", b =>
+                {
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Uporabnik", "Dodal")
+                        .WithMany()
+                        .HasForeignKey("DodalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Gospodinjstvo", "Gospodinjstvo")
+                        .WithMany()
+                        .HasForeignKey("GospodinjstvoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Recepti.Recept", "Recept")
+                        .WithMany()
+                        .HasForeignKey("ReceptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Dodal");
+
+                    b.Navigation("Gospodinjstvo");
+
+                    b.Navigation("Recept");
+                });
+
+            modelBuilder.Entity("PojejMe.Api.Models.Nacrtovanje.Visek", b =>
+                {
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Gospodinjstvo", "Gospodinjstvo")
+                        .WithMany()
+                        .HasForeignKey("GospodinjstvoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Uporabnik", "Objavil")
+                        .WithMany()
+                        .HasForeignKey("ObjavilId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Uporabnik", "Rezerviral")
+                        .WithMany()
+                        .HasForeignKey("RezerviralId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PojejMe.Api.Models.Shramba.ZalogaShrambe", "Zaloga")
+                        .WithMany()
+                        .HasForeignKey("ZalogaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("PojejMe.Api.Models.Shramba.Zivilo", "Zivilo")
+                        .WithMany()
+                        .HasForeignKey("ZiviloId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Gospodinjstvo");
+
+                    b.Navigation("Objavil");
+
+                    b.Navigation("Rezerviral");
+
+                    b.Navigation("Zaloga");
+
+                    b.Navigation("Zivilo");
+                });
+
+            modelBuilder.Entity("PojejMe.Api.Models.Nacrtovanje.ZamenjavaKuhanja", b =>
+                {
+                    b.HasOne("PojejMe.Api.Models.Nacrtovanje.DezurstvoKuhanja", "Dezurstvo")
+                        .WithMany()
+                        .HasForeignKey("DezurstvoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Uporabnik", "Predlagal")
+                        .WithMany()
+                        .HasForeignKey("PredlagalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Uporabnik", "Prejemnik")
+                        .WithMany()
+                        .HasForeignKey("PrejemnikId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Nacrtovanje.DezurstvoKuhanja", "ProtiDezurstvo")
+                        .WithMany()
+                        .HasForeignKey("ProtiDezurstvoId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Dezurstvo");
+
+                    b.Navigation("Predlagal");
+
+                    b.Navigation("Prejemnik");
+
+                    b.Navigation("ProtiDezurstvo");
+                });
+
             modelBuilder.Entity("PojejMe.Api.Models.Obvestila.Obvestilo", b =>
                 {
                     b.HasOne("PojejMe.Api.Models.Uporabniki.Uporabnik", "Uporabnik")
@@ -1038,6 +1507,25 @@ namespace PojejMe.Api.Data.Migrations
                     b.Navigation("Zivilo");
                 });
 
+            modelBuilder.Entity("PojejMe.Api.Models.Shramba.NadomestekZivila", b =>
+                {
+                    b.HasOne("PojejMe.Api.Models.Shramba.Zivilo", "Nadomestek")
+                        .WithMany()
+                        .HasForeignKey("NadomestekId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PojejMe.Api.Models.Shramba.Zivilo", "Zivilo")
+                        .WithMany()
+                        .HasForeignKey("ZiviloId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Nadomestek");
+
+                    b.Navigation("Zivilo");
+                });
+
             modelBuilder.Entity("PojejMe.Api.Models.Shramba.PostavkaNakupovalnegaSeznama", b =>
                 {
                     b.HasOne("PojejMe.Api.Models.Uporabniki.Gospodinjstvo", null)
@@ -1068,6 +1556,11 @@ namespace PojejMe.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("PojejMe.Api.Models.Uporabniki.Uporabnik", "Lastnik")
+                        .WithMany()
+                        .HasForeignKey("LastnikId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("PojejMe.Api.Models.Shramba.Zivilo", "Zivilo")
                         .WithMany()
                         .HasForeignKey("ZiviloId")
@@ -1077,6 +1570,8 @@ namespace PojejMe.Api.Data.Migrations
                     b.Navigation("Dodal");
 
                     b.Navigation("Gospodinjstvo");
+
+                    b.Navigation("Lastnik");
 
                     b.Navigation("Zivilo");
                 });

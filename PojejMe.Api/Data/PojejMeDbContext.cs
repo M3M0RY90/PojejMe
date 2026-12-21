@@ -3,6 +3,7 @@ using PojejMe.Api.Models.Obvestila;
 using PojejMe.Api.Models.Shramba;
 using PojejMe.Api.Models.Uporabniki;
 using PojejMe.Api.Models.Recepti;
+using PojejMe.Api.Models.Nacrtovanje;
 
 namespace PojejMe.Api.Data;
 
@@ -24,6 +25,7 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
     public DbSet<ZalogaShrambe> ZalogeShrambe => Set<ZalogaShrambe>();
     public DbSet<PostavkaNakupovalnegaSeznama> PostavkeNakupovalnegaSeznama => Set<PostavkaNakupovalnegaSeznama>();
     public DbSet<DogodekZaloge> DogodkiZaloge => Set<DogodekZaloge>();
+    public DbSet<NadomestekZivila> NadomestkiZivil => Set<NadomestekZivila>(); // UZ-4.6
 
     // --- Sklop 3: recepti ---
     public DbSet<Recept> Recepti => Set<Recept>();
@@ -34,6 +36,11 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
     public DbSet<PriljubljenRecept> PriljubljeniRecepti => Set<PriljubljenRecept>();
 
     // --- Sklop 4: načrtovanje, skupno življenje in stroški ---
+    public DbSet<ObrokJedilnika> ObrokiJedilnika => Set<ObrokJedilnika>();
+    public DbSet<DezurstvoKuhanja> DezurstvaKuhanja => Set<DezurstvoKuhanja>();
+    public DbSet<ZamenjavaKuhanja> ZamenjaveKuhanja => Set<ZamenjavaKuhanja>();
+    public DbSet<Nakup> Nakupi => Set<Nakup>();
+    public DbSet<Visek> Viski => Set<Visek>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -118,6 +125,10 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
             {
                 e.Property(lastnost).HasPrecision(6, 2);
             }
+
+            // UZ-4.5 okvirne cene
+            e.Property(z => z.CenaNaKg).HasPrecision(8, 2);
+            e.Property(z => z.CenaNaKos).HasPrecision(8, 2);
         });
 
         modelBuilder.Entity<ZalogaShrambe>(e =>
@@ -133,6 +144,9 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
             e.HasOne(z => z.Zivilo).WithMany().HasForeignKey(z => z.ZiviloId)
                 .OnDelete(DeleteBehavior.Restrict);
             e.HasOne(z => z.Dodal).WithMany().HasForeignKey(z => z.DodalId)
+                .OnDelete(DeleteBehavior.Restrict);
+            // UZ-4.3 lastnik osebnega živila
+            e.HasOne(z => z.Lastnik).WithMany().HasForeignKey(z => z.LastnikId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -252,6 +266,91 @@ public class PojejMeDbContext(DbContextOptions<PojejMeDbContext> options) : DbCo
             e.HasKey(p => new { p.UporabnikId, p.ReceptId });
             e.HasOne(p => p.Uporabnik).WithMany().HasForeignKey(p => p.UporabnikId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(p => p.Recept).WithMany().HasForeignKey(p => p.ReceptId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // --- Sklop 4: UZ-4.1 Tedenski jedilnik ---
+        modelBuilder.Entity<ObrokJedilnika>(e =>
+        {
+            e.Property(o => o.Obrok).HasConversion<string>().HasMaxLength(10);
+            e.Property(o => o.Opomba).HasMaxLength(200);
+            // jedilnik se vedno bere po gospodinjstvu in tednu
+            e.HasIndex(o => new { o.GospodinjstvoId, o.Datum });
+            e.HasOne(o => o.Gospodinjstvo).WithMany().HasForeignKey(o => o.GospodinjstvoId)
+                .OnDelete(DeleteBehavior.Cascade);
+            // ob brisanju recepta izgine tudi iz jedilnika
+            e.HasOne(o => o.Recept).WithMany().HasForeignKey(o => o.ReceptId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(o => o.Dodal).WithMany().HasForeignKey(o => o.DodalId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // --- Sklop 4: UZ-4.2 Razpored kuhanja ---
+        modelBuilder.Entity<DezurstvoKuhanja>(e =>
+        {
+            e.Property(d => d.Obrok).HasConversion<string>().HasMaxLength(10);
+            // en kuhar na termin (dan + obrok) v gospodinjstvu
+            e.HasIndex(d => new { d.GospodinjstvoId, d.Datum, d.Obrok }).IsUnique();
+            e.HasOne(d => d.Gospodinjstvo).WithMany().HasForeignKey(d => d.GospodinjstvoId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(d => d.Kuhar).WithMany().HasForeignKey(d => d.KuharId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(d => d.Dodelil).WithMany().HasForeignKey(d => d.DodelilId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ZamenjavaKuhanja>(e =>
+        {
+            e.Property(z => z.Stanje).HasConversion<string>().HasMaxLength(15);
+            e.Property(z => z.Sporocilo).HasMaxLength(200);
+            // ob odstranitvi kuhanja izginejo tudi prošnje za njegovo zamenjavo
+            e.HasOne(z => z.Dezurstvo).WithMany().HasForeignKey(z => z.DezurstvoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(z => z.ProtiDezurstvo).WithMany().HasForeignKey(z => z.ProtiDezurstvoId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(z => z.Predlagal).WithMany().HasForeignKey(z => z.PredlagalId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(z => z.Prejemnik).WithMany().HasForeignKey(z => z.PrejemnikId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // --- Sklop 4: UZ-4.4 Delitev stroškov hrane ---
+        modelBuilder.Entity<Nakup>(e =>
+        {
+            e.Property(n => n.Opis).HasMaxLength(200);
+            e.Property(n => n.Cena).HasPrecision(10, 2);
+            e.Property(n => n.Kolicina).HasPrecision(10, 2);
+            e.Property(n => n.Enota).HasConversion<string>().HasMaxLength(10);
+            // mesečni pregled bere nakupe po gospodinjstvu in datumu
+            e.HasIndex(n => new { n.GospodinjstvoId, n.Datum });
+            e.HasOne(n => n.Gospodinjstvo).WithMany().HasForeignKey(n => n.GospodinjstvoId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(n => n.Placnik).WithMany().HasForeignKey(n => n.PlacnikId).OnDelete(DeleteBehavior.Restrict);
+            // živila s zabeleženimi nakupi ni mogoče izbrisati, da ostanejo stroški pravilni
+            e.HasOne(n => n.Zivilo).WithMany().HasForeignKey(n => n.ZiviloId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // --- Sklop 4: UZ-4.6 Nadomestki sestavin ---
+        modelBuilder.Entity<NadomestekZivila>(e =>
+        {
+            e.Property(n => n.Razmerje).HasPrecision(6, 2);
+            e.Property(n => n.Opomba).HasMaxLength(200);
+            // isti par (živilo, nadomestek) je lahko vpisan samo enkrat
+            e.HasIndex(n => new { n.ZiviloId, n.NadomestekId }).IsUnique();
+            // ob brisanju živila iz baze izginejo tudi njegovi nadomestki
+            e.HasOne(n => n.Zivilo).WithMany().HasForeignKey(n => n.ZiviloId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(n => n.Nadomestek).WithMany().HasForeignKey(n => n.NadomestekId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // --- Sklop 4: UZ-4.8 Deljenje viškov ---
+        modelBuilder.Entity<Visek>(e =>
+        {
+            e.Property(v => v.Kolicina).HasPrecision(10, 2);
+            e.Property(v => v.Enota).HasConversion<string>().HasMaxLength(10);
+            e.Property(v => v.Opis).HasMaxLength(500);
+            e.Property(v => v.KrajPrevzema).HasMaxLength(200);
+            // stanje je žeton sočasnosti: če dva hkrati rezervirata isti višek, uspe samo prvi
+            e.Property(v => v.Stanje).HasConversion<string>().HasMaxLength(15).IsConcurrencyToken();
+            e.HasIndex(v => v.Stanje);
+            e.HasOne(v => v.Gospodinjstvo).WithMany().HasForeignKey(v => v.GospodinjstvoId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(v => v.Objavil).WithMany().HasForeignKey(v => v.ObjavilId).OnDelete(DeleteBehavior.Restrict);
+            // ko zaloga izgine iz shrambe (poraba, zavržek), višek ostane brez povezave
+            e.HasOne(v => v.Zaloga).WithMany().HasForeignKey(v => v.ZalogaId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(v => v.Zivilo).WithMany().HasForeignKey(v => v.ZiviloId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(v => v.Rezerviral).WithMany().HasForeignKey(v => v.RezerviralId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

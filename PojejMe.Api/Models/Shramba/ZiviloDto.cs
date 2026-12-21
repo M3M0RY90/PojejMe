@@ -43,6 +43,20 @@ public class ZiviloVnos
     public decimal? Cena { get; set; }
 
     public Enota? CenaEnota { get; set; }
+
+    // UZ-4.5 okvirni ceni v EUR (neobvezno)
+    [Range(0.01, 10000, ErrorMessage = "Cena mora biti večja od 0.")]
+    public decimal? CenaNaKg { get; set; }
+
+    [Range(0.01, 10000, ErrorMessage = "Cena mora biti večja od 0.")]
+    public decimal? CenaNaKos { get; set; }
+
+    // UZ-4.7 sezona (meseca 1–12, oba vpisana ali nobeden)
+    [Range(1, 12, ErrorMessage = "Mesec mora biti med 1 in 12.")]
+    public int? SezonaOd { get; set; }
+
+    [Range(1, 12, ErrorMessage = "Mesec mora biti med 1 in 12.")]
+    public int? SezonaDo { get; set; }
 }
 
 // kar API vrne: namesto samih Id-jev tudi imena skupine in alergenov
@@ -60,15 +74,20 @@ public record ZiviloOdgovor(
     decimal Vlaknine,
     decimal Sol,
     List<string> Alergeni,
-    decimal? Cena,
-    Enota? CenaEnota)
+    decimal? Cena,       // UZ-1.6
+    Enota? CenaEnota,    // UZ-1.6
+    decimal? CenaNaKg,   // UZ-4.5
+    decimal? CenaNaKos,  // UZ-4.5
+    int? SezonaOd,       // UZ-4.7
+    int? SezonaDo)       // UZ-4.7
 {
     public static ZiviloOdgovor Iz(Zivilo z) => new(
         z.Id, z.Ime, z.SkupinaId, z.Skupina.Ime,
         z.EnergijaKcal, z.Beljakovine, z.OgljikoviHidrati, z.Sladkorji,
         z.Mascobe, z.NasiceneMascobe, z.Vlaknine, z.Sol,
         z.Alergeni.OrderBy(a => a.Id).Select(a => a.Ime).ToList(),
-        z.Cena, z.CenaEnota);
+        z.Cena, z.CenaEnota,
+        z.CenaNaKg, z.CenaNaKos, z.SezonaOd, z.SezonaDo);
 }
 
 // UZ-2.8 hranilna vrednost na 100 g

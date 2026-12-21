@@ -15,9 +15,13 @@ public static class Svezost
     public static DateOnly Danes() =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Slovenija));
 
-    // koledarski datum (po slovenskem času) za čas, shranjen v UTC (npr. čas porabe v dnevniku)
-    public static DateOnly Datum(DateTime casUtc) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(casUtc, DateTimeKind.Utc), Slovenija));
+    // dan (po slovenskem času), na katerega se je zgodil dogodek, zapisan v UTC (UZ-4.9)
+    public static DateOnly Datum(DateTime utc) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Slovenija));
+
+    // slovenski lokalni čas -> UTC (za izvoz v koledar, UZ-4.10)
+    public static DateTime VUtc(DateOnly datum, TimeOnly cas) =>
+        TimeZoneInfo.ConvertTimeToUtc(datum.ToDateTime(cas, DateTimeKind.Unspecified), Slovenija);
 
     public static int? DniDoRoka(DateOnly? rok, DateOnly danes) =>
         rok is null ? null : rok.Value.DayNumber - danes.DayNumber;

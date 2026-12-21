@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PojejMe.Api.Data;
+using PojejMe.Api.Models.Nacrtovanje;
 using PojejMe.Api.Models.Shramba;
 using PojejMe.Api.Models.Uporabniki;
 using PojejMe.Api.Services;
@@ -23,7 +24,7 @@ public class ShrambaController(PojejMeDbContext db) : ControllerBase
         if (uporabnik is null) return NeznanUporabnik();
 
         var zaloge = await db.ZalogeShrambe
-            .Include(z => z.Zivilo).ThenInclude(z => z.Skupina).Include(z => z.Dodal)
+            .Include(z => z.Zivilo).ThenInclude(z => z.Skupina).Include(z => z.Dodal).Include(z => z.Lastnik)
             .Where(z => z.GospodinjstvoId == uporabnik.GospodinjstvoId)
             .OrderBy(z => z.Id)
             .ToListAsync();
@@ -60,7 +61,7 @@ public class ShrambaController(PojejMeDbContext db) : ControllerBase
             poizvedba = poizvedba.Where(z => z.Zivilo.Ime.Contains(iskanje));
 
         var zaloge = await poizvedba
-            .Include(z => z.Zivilo).ThenInclude(z => z.Skupina).Include(z => z.Dodal)
+            .Include(z => z.Zivilo).ThenInclude(z => z.Skupina).Include(z => z.Dodal).Include(z => z.Lastnik)
             .OrderBy(z => z.Zivilo.Ime).ThenBy(z => z.Id)
             .ToListAsync();
 
@@ -77,7 +78,7 @@ public class ShrambaController(PojejMeDbContext db) : ControllerBase
         if (uporabnik is null) return NeznanUporabnik();
 
         var zaloge = await db.ZalogeShrambe
-            .Include(z => z.Zivilo).ThenInclude(z => z.Skupina).Include(z => z.Dodal)
+            .Include(z => z.Zivilo).ThenInclude(z => z.Skupina).Include(z => z.Dodal).Include(z => z.Lastnik)
             .Where(z => z.GospodinjstvoId == uporabnik.GospodinjstvoId)
             // false (ima rok) se razvrsti pred true (nima roka), zato so živila brez roka na koncu
             .OrderBy(z => z.RokUporabnosti == null)
@@ -127,7 +128,7 @@ public class ShrambaController(PojejMeDbContext db) : ControllerBase
 
         // zaloge drugega gospodinjstva se ne vidi, zato zanjo vrnemo 404
         var zaloga = await db.ZalogeShrambe
-            .Include(z => z.Zivilo).ThenInclude(z => z.Skupina).Include(z => z.Dodal)
+            .Include(z => z.Zivilo).ThenInclude(z => z.Skupina).Include(z => z.Dodal).Include(z => z.Lastnik)
             .FirstOrDefaultAsync(z => z.Id == id && z.GospodinjstvoId == uporabnik.GospodinjstvoId);
 
         return zaloga is null ? NotFound() : ZalogaOdgovor.Iz(zaloga);
@@ -161,10 +162,28 @@ public class ShrambaController(PojejMeDbContext db) : ControllerBase
             Lokacija = vnos.Lokacija!.Value,
             RokUporabnosti = rok,
             Dodal = uporabnik,
-            DodanoOb = DateTime.UtcNow
+            DodanoOb = DateTime.UtcNow,
+            Lastnik = vnos.Osebno ? uporabnik : null // UZ-4.3
         };
         db.ZalogeShrambe.Add(zaloga);
-        await db.SaveChangesAsync();
+
+        // UZ-4.4: s ceno se nakup zabeleži med stroške gospodinjstva; osebno živilo plača samo lastnik
+        if (vnos.Cena is not null)
+            db.Nakupi.Add(new Nakup
+            {
+                GospodinjstvoId = uporabnik.GospodinjstvoId,
+                Placnik = uporabnik,
+                Opis = zivilo.Ime,
+                Zivilo = zivilo,
+                Kolicina = vnos.Kolicina,
+                Enota = vnos.Enota,
+                Cena = vnos.Cena.Value,
+                Datum = Svezost.Danes(),
+                Skupen = !vnos.Osebno,
+                DodanoOb = DateTime.UtcNow
+            });
+
+        await db.SaveChangesAsync(); // zaloga in nakup se shranita skupaj
 
         // rok v preteklosti: vnos dovolimo, a uporabnika opozorimo (pogoj 4 pri UZ-2.2)
         var opozorilo = vnos.RokUporabnosti is not null
@@ -206,6 +225,61 @@ public class ShrambaController(PojejMeDbContext db) : ControllerBase
         return dogodki.Select(DogodekOdgovor.Iz).ToList();
     }
 
+    // UZ-4.3 Osebna živila: PUT api/shramba/5/osebno -> skupno živilo, ki si ga dodal ti, označi kot osebno
+    [HttpPut("{id:int}/osebno")]
+    public async Task<ActionResult<ZalogaOdgovor>> OznaciOsebno(
+        int id, [FromHeader(Name = "X-Uporabnik-Id")] int? uporabnikId)
+    {
+        var uporabnik = await NaloziUporabnika(uporabnikId);
+        if (uporabnik is null) return NeznanUporabnik();
+
+        var zaloga = await NaloziZalogo(id, uporabnik);
+        if (zaloga is null) return NotFound();
+
+        if (zaloga.LastnikId == uporabnik.Id) return ZalogaOdgovor.Iz(zaloga); // že osebno
+        if (zaloga.LastnikId is not null) return TujeOsebno(zaloga);
+
+        // skupnega živila, ki ga je kupil nekdo drug, si ne moreš prilastiti
+        if (zaloga.DodalId != uporabnik.Id)
+            return Problem(
+                title: "Živila ni mogoče označiti kot osebno",
+                detail: $"Skupno živilo je dodal {zaloga.Dodal.Ime}; kot osebno ga lahko označi samo on/ona.",
+                statusCode: StatusCodes.Status403Forbidden);
+
+        zaloga.Lastnik = uporabnik;
+        await db.SaveChangesAsync();
+        return ZalogaOdgovor.Iz(zaloga);
+    }
+
+    // UZ-4.3: POST api/shramba/5/sprosti -> lastnik osebno živilo sprosti in ga s tem ponudi vsem članom
+    [HttpPost("{id:int}/sprosti")]
+    public async Task<ActionResult<ZalogaOdgovor>> Sprosti(
+        int id, [FromHeader(Name = "X-Uporabnik-Id")] int? uporabnikId)
+    {
+        var uporabnik = await NaloziUporabnika(uporabnikId);
+        if (uporabnik is null) return NeznanUporabnik();
+
+        var zaloga = await NaloziZalogo(id, uporabnik);
+        if (zaloga is null) return NotFound();
+
+        if (zaloga.LastnikId is null) return ZalogaOdgovor.Iz(zaloga, "Živilo je že skupno.");
+        if (zaloga.LastnikId != uporabnik.Id) return TujeOsebno(zaloga);
+
+        zaloga.LastnikId = null;
+        zaloga.Lastnik = null;
+        await db.SaveChangesAsync();
+        return ZalogaOdgovor.Iz(zaloga, "Živilo je zdaj na voljo vsem članom gospodinjstva.");
+    }
+
+    private Task<ZalogaShrambe?> NaloziZalogo(int id, Uporabnik uporabnik) => db.ZalogeShrambe
+        .Include(z => z.Zivilo).ThenInclude(z => z.Skupina).Include(z => z.Dodal).Include(z => z.Lastnik)
+        .FirstOrDefaultAsync(z => z.Id == id && z.GospodinjstvoId == uporabnik.GospodinjstvoId);
+
+    private ObjectResult TujeOsebno(ZalogaShrambe zaloga) => Problem(
+        title: "Osebno živilo drugega člana",
+        detail: $"{zaloga.Zivilo.Ime} je osebno živilo uporabnika {zaloga.Lastnik?.Ime}. Porabi ga lahko, ko ga sprosti.",
+        statusCode: StatusCodes.Status403Forbidden);
+
     // skupna logika za porabo in zavržek: zmanjša ali odstrani zalogo in zapiše dogodek
     private async Task<ActionResult<PorabaOdgovor>> Odstej(
         int id, decimal? kolicina, VrstaDogodka vrsta, string? razlog, int? uporabnikId)
@@ -214,9 +288,12 @@ public class ShrambaController(PojejMeDbContext db) : ControllerBase
         if (uporabnik is null) return NeznanUporabnik();
 
         var zaloga = await db.ZalogeShrambe
-            .Include(z => z.Zivilo).ThenInclude(z => z.Skupina).Include(z => z.Dodal)
+            .Include(z => z.Zivilo).ThenInclude(z => z.Skupina).Include(z => z.Dodal).Include(z => z.Lastnik)
             .FirstOrDefaultAsync(z => z.Id == id && z.GospodinjstvoId == uporabnik.GospodinjstvoId);
         if (zaloga is null) return NotFound();
+
+        // UZ-4.3: osebno živilo drugega člana lahko porabi ali zavrže samo lastnik
+        if (zaloga.LastnikId is not null && zaloga.LastnikId != uporabnik.Id) return TujeOsebno(zaloga);
 
         // brez količine: vse, kar je v shrambi
         var kolikor = kolicina ?? zaloga.Kolicina;

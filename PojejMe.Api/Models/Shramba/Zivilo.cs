@@ -26,4 +26,14 @@ public class Zivilo
 
     // povezava več-na-več: eno živilo ima lahko več alergenov
     public List<Alergen> Alergeni { get; set; } = [];
+
+    // UZ-4.5 okvirna cena v evrih (na kg oz. l in na kos); uporabi se, kadar gospodinjstvo
+    // tega živila še ni kupilo (UZ-4.4), sicer ima prednost cena iz zadnjih nakupov
+    public decimal? CenaNaKg { get; set; }
+    public decimal? CenaNaKos { get; set; }
+
+    // UZ-4.7 sezona (meseca 1–12, oba vključena; Od > Do pomeni sezono čez novo leto, npr. 11–2)
+    // če ni vpisana, se za sadje in zelenjavo uporabi vgrajeni sezonski koledar (Services/Sezona.cs)
+    public int? SezonaOd { get; set; }
+    public int? SezonaDo { get; set; }
 }
