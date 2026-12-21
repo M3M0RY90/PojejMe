@@ -15,7 +15,7 @@ public class HranilnaVrednostTests
     private static readonly Zivilo Jajce = NovoZivilo(4, "Jajce", 155, 13, 1.1m, 11);
 
     [TestMethod]
-    public void Izracunaj_SkupajInNaPorcijo()
+    public void Test_Izracunaj_SkupajInNaPorcijo()
     {
         // 250 g moke + 0,5 l mleka, 4 porcije
         var recept = NovRecept(1, "Palačinke", 4, (Moka, 250, Enota.g), (Mleko, 0.5m, Enota.l));
@@ -34,7 +34,7 @@ public class HranilnaVrednostTests
     }
 
     [TestMethod]
-    public void Izracunaj_SestavinaVKosih_NiUpostevanaInVrneOpozorilo()
+    public void Test_Izracunaj_SestavinaVKosih_NiUpostevanaInVrneOpozorilo()
     {
         var recept = NovRecept(2, "Omleta", 1, (Moka, 100, Enota.g), (Jajce, 2, Enota.kos));
 
@@ -45,7 +45,7 @@ public class HranilnaVrednostTests
     }
 
     [TestMethod]
-    public void Povzetek_PrispevekPosameznihSestavin()
+    public void Test_Povzetek_PrispevekPosameznihSestavin()
     {
         var recept = NovRecept(3, "Pecivo", 2, (Moka, 200, Enota.g), (Mleko, 300, Enota.ml), (Maslo, 50, Enota.g));
 

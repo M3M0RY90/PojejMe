@@ -1,7 +1,8 @@
 # Funkcionalni testi (Postman / Newman)
 
 Kolekcija `PojejMe.postman_collection.json` (Postman Collection v2.1) pokrije vse controllerje API-ja:
-uporabnike in prijavo, profil, živila, shrambo, recepte, ocene, priljubljene recepte in odjavo
+uporabnike in prijavo, profil, živila, shrambo, recepte, ocene, priljubljene recepte, nakupovalni seznam
+in hranilno vrednost živil ter odjavo
 (GET, POST, PUT, DELETE ter pozitivni in negativni scenariji: 400, 401, 403, 404, 409).
 
 Zahtevki so verižni (žetoni in Id-ji se shranijo v spremenljivke kolekcije), zato kolekcijo vedno

@@ -40,6 +40,19 @@ jobs:
           dotnet test PojejMe.Tests/PojejMe.Tests.csproj
           --logger "trx;LogFileName=unit-tests.trx"
           --results-directory TestResults
+          --collect:"XPlat Code Coverage"
+          --settings PojejMe.Tests/coverage.runsettings
+
+      - name: Code coverage summary
+        if: always()
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          reportgenerator \
+            -reports:"TestResults/**/coverage.cobertura.xml" \
+            -targetdir:CoverageReport \
+            -reporttypes:"TextSummary;MarkdownSummaryGithub"
+          cat CoverageReport/Summary.txt
+          cat CoverageReport/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Unit test report
         uses: dorny/test-reporter@v2
@@ -54,7 +67,9 @@ jobs:
         if: always()
         with:
           name: unit-test-results
-          path: TestResults
+          path: |
+            TestResults
+            CoverageReport
 
   # 2) funkcionalni testi (Postman/Newman): zagnana aplikacija v Docker sliki z MySQL bazo
   functional-tests:
